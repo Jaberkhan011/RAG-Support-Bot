@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Company SupportBot</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#" data-page-link="overview" aria-label="Company SupportBot overview">
+        <span class="brand-mark">C</span>
+        <span class="brand-name">Company <span>SupportBot</span></span>
+      </a>
+
+      <div class="workspace-label">LOCAL WORKSPACE</div>
+      <nav class="side-nav" aria-label="Main navigation">
+        <button class="nav-link active" data-page="overview" aria-current="page">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Overview</span>
+        </button>
+        <button class="nav-link" data-page="chat">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11h8M8 14h5"/></svg>
+          <span>Chat</span>
+        </button>
+        <button class="nav-link" data-page="knowledge">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21V5.5Z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20M8 7h8M8 10h6"/></svg>
+          <span>Knowledge Base</span>
+          <span class="nav-count" id="nav-doc-count">0</span>
+        </button>
+
+        <div class="workspace-label nav-section-label">EVALUATION</div>
+        <button class="nav-link" data-page="retrieval">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h17"/><path d="m7 15 4-4 3 2 6-7"/><circle cx="7" cy="15" r="1"/><circle cx="11" cy="11" r="1"/><circle cx="14" cy="13" r="1"/><circle cx="20" cy="6" r="1"/></svg>
+          <span>Retrieval Evaluation</span>
+        </button>
+        <button class="nav-link" data-page="ragas">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 14.5 9.5 21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z"/><path d="m19 3 .8 2.2L22 6l-2.2.8L19 9l-.8-2.2L16 6l2.2-.8L19 3Z"/></svg>
+          <span>RAGAS Evaluation</span>
+        </button>
+
+        <div class="workspace-label nav-section-label">SYSTEM</div>
+        <button class="nav-link" data-page="architecture">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="6" rx="1"/><rect x="14" y="15" width="7" height="6" rx="1"/><rect x="14" y="3" width="7" height="6" rx="1"/><path d="M6.5 9v5a2 2 0 0 0 2 2H14M17.5 9v6"/></svg>
+          <span>System Architecture</span>
+        </button>
+        <button class="nav-link" data-page="settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.6.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.6-.9l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.9l-1.4-1.2 1.4-2.4 1.7.7a8 8 0 0 1 1.6-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.6.9l1.7-.7 1.4 2.4-1.4 1.2a7 7 0 0 1 0 1.8Z"/></svg>
+          <span>Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="connection-card">
+          <span class="status-dot" id="sidebar-status-dot"></span>
+          <div><strong id="sidebar-status">Connecting…</strong><small>FastAPI backend</small></div>
+        </div>
+        <button class="theme-toggle" id="theme-toggle" type="button">
+          <span class="theme-icon" aria-hidden="true">◐</span>
+          <span id="theme-label">Switch theme</span>
+        </button>
+        <div class="sidebar-version">Company SupportBot <span>Local-first · v2</span></div>
+      </div>
+    </aside>
+
+    <main class="main-shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">COMPANY SUPPORT</p>
+          <h1 id="page-title">Overview</h1>
+        </div>
+        <div class="topbar-actions">
+          <span class="backend-pill" id="backend-pill"><span class="status-dot"></span><span id="backend-label">Connecting</span></span>
+          <button class="icon-button mobile-theme" id="mobile-theme-toggle" type="button" aria-label="Toggle color theme">◐</button>
+        </div>
+      </header>
+
+      <div id="global-error" class="global-error" role="alert" hidden></div>
+      <div class="page-scroll">
+        <section class="page active" id="page-overview" data-page-view="overview">
+          <div class="overview-layout">
+            <article class="intro-panel">
+              <span class="intro-kicker">HYBRID · LOCAL + CLOUD</span>
+              <h2>Company SupportBot</h2>
+              <p>Ask questions about the active PDF corpus, inspect cited sources and evaluate retrieval quality.</p>
+              <div class="intro-features">
+                <span><i>01</i> Active PDF corpus</span>
+                <span><i>02</i> Local / Cloud LLMs</span>
+                <span><i>03</i> Persistent Vector Storage</span>
+                <span><i>04</i> Source Tracking</span>
+                <span><i>05</i> Retrieval + RAGAS Evaluation</span>
+              </div>
+              <button class="intro-action" data-page-link="chat">Open workspace <span aria-hidden="true">↗</span></button>
+              <div class="intro-orbit orbit-one"></div><div class="intro-orbit orbit-two"></div>
+            </article>
+
+            <div class="overview-main">
+              <div class="section-heading">
+                <div><p class="eyebrow">LIVE SYSTEM</p><h2>At a glance</h2></div>
+                <button class="text-button" id="refresh-overview" type="button">Refresh status <span aria-hidden="true">↻</span></button>
+              </div>
+              <div class="stat-grid">
+                <article class="stat-card">
+                  <div class="stat-label"><span class="stat-icon blue">◈</span>Indexed documents</div>
+                  <strong class="stat-value" id="overview-doc-count">—</strong>
+                  <span class="stat-foot" id="overview-doc-foot">Persistent Chroma collections</span>
+                </article>
+                <article class="stat-card">
+                  <div class="stat-label"><span class="stat-icon violet">▤</span>Total chunks</div>
+                  <strong class="stat-value" id="overview-chunk-count">—</strong>
+                  <span class="stat-foot">Across indexed collections</span>
+                </article>
+                <article class="stat-card">
+                  <div class="stat-label"><span class="stat-icon green">◷</span>Recent latency</div>
+                  <strong class="stat-value" id="overview-latency">—</strong>
+                  <span class="stat-foot" id="overview-latency-foot">No completed queries yet</span>
+                </article>
+                <article class="stat-card">
+                  <div class="stat-label"><span class="stat-icon amber">⌁</span>Retrieval depth</div>
+                  <strong class="stat-value" id="overview-topk">—</strong>
+                  <span class="stat-foot">Configured default Top-K</span>
+                </article>
+              </div>
+
+              <div class="overview-split">
+                <article class="surface-card runtime-card">
+                  <div class="card-heading"><div><p class="eyebrow">RUNTIME</p><h3>Models & collection</h3></div><span class="live-tag">LIVE</span></div>
+                  <div class="runtime-row"><span class="runtime-symbol">L</span><div><small>Local generation</small><strong id="overview-local-model">—</strong></div><span class="runtime-state" id="overview-local-state">—</span></div>
+                  <div class="runtime-row"><span class="runtime-symbol cloud-symbol">G</span><div><small>Cloud generation</small><strong id="overview-cloud-model">Groq / Gemini</strong></div><span class="runtime-state" id="overview-cloud-state">—</span></div>
+                  <div class="runtime-row"><span class="runtime-symbol embed-symbol">E</span><div><small>Embedding model</small><strong id="overview-embedding">—</strong></div><span class="runtime-state ready-state">Ready</span></div>
+                  <div class="runtime-footer"><span>Active collection</span><strong id="overview-collection">No collection loaded</strong></div>
+                  <div class="runtime-footer"><span>Provider selection</span><strong id="overview-provider">Per request</strong></div>
+                </article>
+
+                <article class="surface-card pipeline-card">
+                  <div class="card-heading"><div><p class="eyebrow">PIPELINE PREVIEW</p><h3>From corpus to grounded answer</h3></div><button class="text-button" data-page-link="architecture">Details <span aria-hidden="true">→</span></button></div>
+                  <div class="mini-flow">
+                    <span>PDF</span><b>→</b><span>Chunk</span><b>→</b><span>Chroma + BM25</span><b>→</b><span>RRF</span><b>→</b><span>Qwen3 / Groq / Gemini</span>
+                  </div>
+                  <div class="pipeline-note"><span class="status-dot ready-dot"></span><span id="overview-active-doc">Waiting for an indexed document</span></div>
+                  <div class="pipeline-footer"><span>FastAPI backend</span><span class="divider-dot">·</span><span>Vanilla HTML / CSS / JS</span></div>
+                </article>
+              </div>
+
+              <div class="overview-split bottom-split">
+                <article class="surface-card">
+                  <div class="card-heading"><div><p class="eyebrow">EVALUATION</p><h3>Latest measurable results</h3></div></div>
+                  <div class="recent-eval-grid">
+                    <div><span class="mini-label">Retrieval</span><strong id="overview-retrieval-result">No runs yet</strong><small id="overview-retrieval-date">Metrics use labeled chunk pairs</small></div>
+                    <div><span class="mini-label">RAGAS</span><strong id="overview-ragas-result">No runs yet</strong><small id="overview-ragas-date">Answer and context quality</small></div>
+                  </div>
+                </article>
+                <article class="surface-card selected-provider-card">
+                  <div class="card-heading"><div><p class="eyebrow">REQUEST ROUTING</p><h3>Selected provider</h3></div><span class="provider-badge" id="provider-badge">Local</span></div>
+                  <p class="muted-copy" id="provider-summary">Provider is selected per request in Settings. Local generation runs through MLX-LM; Gemini and Groq are optional cloud providers.</p>
+                  <button class="text-button" data-page-link="settings">Configure providers <span aria-hidden="true">→</span></button>
+                </article>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="page" id="page-chat" data-page-view="chat" hidden>
+          <div class="chat-layout">
+            <div class="chat-heading">
+              <div><p class="eyebrow">GROUND YOUR ANSWERS</p><h2>Chat with your knowledge</h2><p class="muted-copy">Ask about indexed documents or switch to general chat. RAG answers include passage-level source traces.</p></div>
+              <div class="chat-config-pill" id="chat-config-summary">RAG · Hybrid · Top 10</div>
+            </div>
+            <div id="thread" class="thread" aria-live="polite">
+              <div class="empty-state" id="ask-empty">
+                <span class="empty-glyph">✳</span>
+                <h3>Start with a question</h3>
+                <p>Ask about the active corpus, which is indexed automatically at startup.</p>
+                <button class="btn btn-quiet" data-page-link="knowledge">Open Knowledge Base</button>
+              </div>
+            </div>
+            <form id="ask-form" class="composer">
+              <textarea id="question" rows="2" placeholder="Ask a question about your documents…" aria-label="Question"></textarea>
+              <button class="btn btn-primary" type="submit" id="send-btn">Send <span aria-hidden="true">↑</span></button>
+            </form>
+            <p class="composer-foot">Enter to send · Shift + Enter for a new line <span id="chat-provider-foot">Local Qwen3 selected</span></p>
+          </div>
+        </section>
+
+        <section class="page" id="page-knowledge" data-page-view="knowledge" hidden>
+          <div class="page-intro-row">
+            <div><p class="eyebrow">FIXED PDF CORPUS</p><h2>Knowledge Base</h2><p class="muted-copy">Active corpus PDFs are indexed automatically at startup. The entire corpus is searched for every document question.</p></div>
+          </div>
+          <p class="corpus-status" id="corpus-status" role="status">Corpus: loading…</p>
+          <div class="kb-summary-grid">
+            <article class="stat-card compact-stat"><span class="stat-label">Indexed documents</span><strong id="kb-doc-count">—</strong></article>
+            <article class="stat-card compact-stat"><span class="stat-label">Total chunks</span><strong id="kb-chunk-count">—</strong></article>
+            <article class="stat-card compact-stat"><span class="stat-label">Corpus</span><strong class="truncate-value" id="kb-corpus-name">Active corpus</strong></article>
+          </div>
+          <article class="surface-card table-card">
+            <div class="card-heading table-heading"><div><p class="eyebrow">DOCUMENT LIBRARY</p><h3>Indexed PDFs</h3></div><button class="text-button" id="refresh-documents">Refresh list <span aria-hidden="true">↻</span></button></div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>Document</th><th>Status</th><th>Chunks</th><th>Indexed</th><th>Actions</th></tr></thead>
+                <tbody id="documents-body"></tbody>
+              </table>
+            </div>
+            <div class="empty-inline" id="documents-empty" hidden><span>◇</span><strong>No indexed documents</strong><p>Check CORPUS_DIR and restart the application.</p></div>
+          </article>
+          <p class="fine-print">Open a source PDF or reindex an individual document. Unchanged PDF indexes are reused on restart.</p>
+        </section>
+
+        <section class="page" id="page-retrieval" data-page-view="retrieval" hidden>
+          <div class="page-intro-row">
+            <div><p class="eyebrow">RANKING QUALITY · NO GENERATION</p><h2>Retrieval Evaluation</h2><p class="muted-copy">Measures ranking against gold chunks mapped from all Supporting Facts in the supplied evaluation CSV. It does not call an answer model or RAGAS judge.</p></div>
+            <span class="evaluation-tag retrieval-tag">RETRIEVAL ONLY</span>
+          </div>
+          <article class="surface-card evaluation-controls">
+            <div class="control-grid">
+              <span class="evaluation-dataset-label" id="retrieval-query-count">164 supplied queries</span>
+              <label class="control-field"><span>Top-K</span><input type="number" id="retrieval-k" min="1" max="30" value="10"></label>
+              <label class="control-field"><span>Search method</span><select id="retrieval-mode"><option value="all">All: BM25 + Dense + Hybrid/RRF + MiniLM</option><option value="hybrid">Hybrid (RRF)</option><option value="cross_encoder">MiniLM Cross-Encoder</option><option value="dense">Dense (Chroma)</option><option value="bm25">Keyword (BM25)</option></select></label>
+              <label class="check-field"><input type="checkbox" id="retrieval-rewrite" checked><span>Rewrite queries</span></label>
+              <button class="btn btn-primary" id="retrieval-run">Run retrieval evaluation</button>
+            </div>
+            <div class="job-progress" id="retrieval-progress" hidden><div class="progress-label"><span id="retrieval-progress-phase">Starting…</span><span id="retrieval-progress-count"></span></div><div class="progress-track"><div id="retrieval-progress-fill"></div></div></div>
+            <p class="inline-error" id="retrieval-error" role="alert" hidden></p>
+          </article>
+          <div class="history-toolbar">
+            <div><p class="eyebrow">RESULTS</p><h3>Ranking metrics</h3></div>
+            <label class="history-select">Run <select id="retrieval-history"></select></label>
+          </div>
+          <div class="metric-grid" id="retrieval-metrics"></div>
+          <article class="surface-card table-card" id="retrieval-mode-comparison" hidden>
+            <div class="card-heading table-heading"><div><p class="eyebrow">MODE COMPARISON</p><h3>BM25, dense, hybrid/RRF</h3></div></div>
+            <div class="table-wrap"><table class="data-table compact-table"><thead><tr><th>Mode</th><th>Recall@K</th><th>Precision@K</th><th>MRR</th><th>nDCG@K</th><th>Latency</th></tr></thead><tbody id="retrieval-mode-body"></tbody></table></div>
+          </article>
+          <article class="surface-card table-card query-type-card">
+            <div class="card-heading table-heading"><div><p class="eyebrow">QUERY TYPE BREAKDOWN</p><h3>Metrics by query type</h3></div></div>
+            <div class="table-wrap"><table class="data-table compact-table"><thead><tr><th>Query type</th><th>Queries</th><th>Recall@K</th><th>Precision@K</th><th>MRR</th><th>nDCG@K</th><th>Latency</th></tr></thead><tbody id="retrieval-type-body"></tbody></table></div>
+          </article>
+          <div class="comparison-row" id="retrieval-comparison" hidden></div>
+          <div class="content-grid">
+            <article class="surface-card table-card">
+              <div class="card-heading"><div><p class="eyebrow">RUN HISTORY</p><h3>Compare runs</h3></div><label class="history-select">Compare with <select id="retrieval-compare"></select></label></div>
+              <div class="table-wrap"><table class="data-table compact-table"><thead><tr><th>Run</th><th>Dataset</th><th>Top-K</th><th>Recall@K</th><th>MRR</th><th>Latency</th></tr></thead><tbody id="retrieval-history-body"></tbody></table></div>
+            </article>
+            <article class="surface-card">
+              <div class="card-heading"><div><p class="eyebrow">WHAT IS MEASURED</p><h3>Ground-truth ranking</h3></div></div>
+              <p class="muted-copy">Recall@K, Precision@K, MRR and nDCG@K use the gold chunk rows saved with each evaluation question. Latency is measured around the retrieval pipeline.</p>
+              <div class="legend-line"><span class="legend-dot relevant"></span>Relevant gold chunk <span class="legend-dot retrieved"></span>Retrieved result</div>
+            </article>
+          </div>
+          <article class="surface-card samples-card">
+            <div class="card-heading"><div><p class="eyebrow">QUERY INSPECTION</p><h3>Per-query retrieval</h3></div><span class="muted-copy" id="retrieval-run-meta">Select a run to inspect its results.</span></div>
+            <div id="retrieval-samples" class="sample-list"></div>
+          </article>
+        </section>
+
+        <section class="page" id="page-ragas" data-page-view="ragas" hidden>
+          <div class="page-intro-row">
+            <div><p class="eyebrow">GENERATED ANSWER QUALITY</p><h2>RAGAS Evaluation</h2><p class="muted-copy">Scores generated answers and retrieved contexts for the same CSV queries, independently of retrieval-only metrics. No reference answers are supplied.</p></div>
+            <span class="evaluation-tag ragas-tag">RAGAS ONLY</span>
+          </div>
+          <article class="surface-card evaluation-controls">
+            <div class="control-grid ragas-control-grid">
+              <label class="control-field"><span>Answer provider</span><select id="ragas-provider"><option value="local">Local Qwen3 MLX</option><option value="google">Cloud Gemini</option><option value="groq">Groq · GPT-OSS 120B</option><option value="groq_qwen">Groq · Qwen3.8-27B</option></select></label>
+              <label class="control-field"><span>RAGAS judge</span><select id="ragas-judge"><option value="local">Local Qwen3 MLX</option><option value="google">Cloud Gemini</option><option value="groq">Groq · GPT-OSS 120B</option><option value="groq_qwen">Groq · Qwen3.8-27B</option></select></label>
+              <label class="control-field"><span>Top-K</span><input type="number" id="ragas-k" min="1" max="30" value="10"></label>
+              <label class="control-field"><span>Retrieval method</span><select id="ragas-mode"><option value="hybrid">Hybrid (RRF)</option><option value="cross_encoder">MiniLM Cross-Encoder</option><option value="dense">Dense (Chroma)</option><option value="bm25">Keyword (BM25)</option></select></label>
+              <label class="check-field"><input type="checkbox" id="ragas-rewrite" checked><span>Rewrite queries</span></label>
+              <button class="btn btn-primary" id="ragas-run">Run RAGAS evaluation</button>
+            </div>
+            <p class="fine-print">Cloud generation uses the matching key from Settings or <code>GOOGLE_API_KEY</code>/<code>GROQ_API_KEY</code> on the server. Groq is capped at 25 RPM for GPT-OSS and 30 RPM for Qwen3.8-27B per app process; Groq enforces daily and token quotas.</p>
+            <div class="job-progress" id="ragas-progress" hidden><div class="progress-label"><span id="ragas-progress-phase">Starting…</span><span id="ragas-progress-count"></span></div><div class="progress-track"><div id="ragas-progress-fill"></div></div></div>
+            <p class="inline-error" id="ragas-error" role="alert" hidden></p>
+          </article>
+          <div class="history-toolbar">
+            <div><p class="eyebrow">ANSWER & CONTEXT QUALITY</p><h3>RAGAS metrics</h3></div>
+            <label class="history-select">Run <select id="ragas-history"></select></label>
+          </div>
+          <div class="metric-grid ragas-metric-grid" id="ragas-metrics"></div>
+          <div class="comparison-row" id="ragas-comparison" hidden></div>
+          <article class="surface-card table-card">
+            <div class="card-heading"><div><p class="eyebrow">HISTORICAL RUNS</p><h3>Compare RAGAS results</h3></div><label class="history-select">Compare with <select id="ragas-compare"></select></label></div>
+            <div class="table-wrap"><table class="data-table compact-table"><thead><tr><th>Run</th><th>Dataset</th><th>Answer model</th><th>Judge</th><th>Faithfulness</th><th>Answer relevancy</th></tr></thead><tbody id="ragas-history-body"></tbody></table></div>
+          </article>
+          <article class="surface-card samples-card">
+            <div class="card-heading"><div><p class="eyebrow">SAMPLE INSPECTION</p><h3>Per-question answers and scores</h3></div><span class="muted-copy" id="ragas-run-meta">Select a run to inspect its samples.</span></div>
+            <div class="table-wrap"><table class="data-table sample-table"><thead><tr><th>Query type</th><th>Question</th><th>Faithfulness</th><th>Answer relevance</th><th>Context precision</th><th>Context recall</th></tr></thead><tbody id="ragas-samples"></tbody></table></div>
+          </article>
+        </section>
+
+        <section class="page" id="page-architecture" data-page-view="architecture" hidden>
+          <div class="page-intro-row">
+            <div><p class="eyebrow">IMPLEMENTED COMPONENTS</p><h2>System Architecture</h2><p class="muted-copy">A view of the current code path and the components actually used by this application.</p></div>
+            <span class="evaluation-tag">FASTAPI · PYTHON · VANILLA UI</span>
+          </div>
+          <article class="surface-card architecture-card">
+            <div class="architecture-flow">
+              <div class="flow-group"><span class="flow-group-label">ZX Bank CORPUS · AUTO-INDEXED AT STARTUP</span><div class="flow-node"><span class="node-icon">PDF</span><strong>PDF extraction</strong><small>Page text + metadata</small></div><span class="flow-arrow">→</span><div class="flow-node"><span class="node-icon">TXT</span><strong>Semantic chunking</strong><small>Page-aware chunks</small></div><span class="flow-arrow">→</span><div class="flow-node"><span class="node-icon">EMB</span><strong>Sentence Transformers</strong><small id="architecture-embedding-model">all-MiniLM-L6-v2</small></div></div>
+              <div class="flow-connector">↓</div>
+              <div class="flow-group"><span class="flow-group-label">PERSISTENT RETRIEVAL</span><div class="flow-node"><span class="node-icon">DB</span><strong id="architecture-faiss-name">Chroma</strong><small>Persistent dense collection</small></div><span class="flow-join">+</span><div class="flow-node"><span class="node-icon">BM25</span><strong>BM25 index</strong><small>Rebuilt from persisted chunks</small></div><span class="flow-arrow">→</span><div class="flow-node"><span class="node-icon">RRF</span><strong>Hybrid rank fusion</strong><small>Original + rewritten queries</small></div></div>
+              <div class="flow-connector">↓</div>
+              <div class="flow-group"><span class="flow-group-label">ANSWERING</span><div class="flow-node"><span class="node-icon">TOP-K</span><strong>Top-K passages</strong><small>Ranked source chunks</small></div><span class="flow-arrow">→</span><div class="flow-node"><span class="node-icon">CTX</span><strong>Context construction</strong><small>Page + chunk citations</small></div><span class="flow-arrow">→</span><div class="flow-node provider-node"><span class="node-icon">LLM</span><strong id="architecture-models">Qwen3 MLX / Groq / Gemini</strong><small>Local MLX-LM or cloud API</small></div><span class="flow-arrow">→</span><div class="flow-node"><span class="node-icon">ANS</span><strong>Answer + sources</strong><small>Response and retrieval trace</small></div></div>
+            </div>
+            <details class="technical-details"><summary>Technical details</summary><div class="technical-grid"><div><strong>Frontend</strong><span>HTML, CSS, vanilla JavaScript served from the FastAPI application.</span></div><div><strong>Backend</strong><span>FastAPI routes serve corpus status, chat, source PDFs and evaluations.</span></div><div><strong>Persistence</strong><span>Per-PDF Chroma collections and chunk metadata are stored under data/vector_dbs.</span></div><div><strong>Evaluation</strong><span>Supporting Facts are mapped to corpus chunks; RAGAS separately scores answers and contexts.</span></div></div></details>
+          </article>
+          <div class="architecture-footer"><span class="status-dot ready-dot"></span><strong>Actual pipeline</strong><span class="muted-copy">No external vector database or unimplemented service is represented here.</span></div>
+        </section>
+
+        <section class="page" id="page-settings" data-page-view="settings" hidden>
+          <div class="page-intro-row">
+            <div><p class="eyebrow">WORKSPACE CONFIGURATION</p><h2>Settings</h2><p class="muted-copy">Chat settings are saved in this browser. Model credentials are sent only with the request and are not persisted by the frontend.</p></div>
+          </div>
+          <div class="settings-grid">
+            <article class="surface-card settings-card">
+              <div class="card-heading"><div><p class="eyebrow">CHAT DEFAULTS</p><h3>Request behavior</h3></div></div>
+              <label class="control-field"><span>Answer mode</span><select id="s-mode"><option value="rag">Document RAG</option><option value="chat">General chat</option></select></label>
+              <label class="control-field"><span>Generation provider</span><select id="s-provider"><option value="local">Local · Qwen3 MLX</option><option value="google">Cloud · Gemini</option><option value="groq">Cloud · Groq GPT-OSS 120B</option><option value="groq_qwen">Cloud · Groq Qwen3.8-27B</option></select></label>
+              <label class="control-field" id="google-key-field" hidden><span>Google Gemini API key</span><input type="password" id="s-google-key" autocomplete="off" placeholder="Used for this session only"></label>
+              <label class="control-field" id="groq-key-field" hidden><span>Groq API key</span><input type="password" id="s-groq-key" autocomplete="off" placeholder="Used for this session only"></label>
+              <label class="control-field" data-rag><span>Retrieval strategy</span><select id="s-retrieval"><option value="hybrid">Hybrid · BM25 + Chroma</option><option value="cross_encoder">MiniLM Cross-Encoder</option><option value="dense">Dense · Chroma</option><option value="bm25">Keyword · BM25</option></select></label>
+              <label class="control-field" data-rag><span>Top-K passages <output id="topk-out">10</output></span><input type="range" id="s-topk" min="1" max="30" value="10"></label>
+              <label class="check-field" data-rag><input type="checkbox" id="s-rewrite" checked><span>Rewrite the query before searching</span></label>
+            </article>
+            <article class="surface-card settings-card">
+              <div class="card-heading"><div><p class="eyebrow">RUNTIME AVAILABILITY</p><h3>Configured models</h3></div></div>
+              <div class="availability-row"><span class="availability-mark">L</span><div><strong id="settings-local-model">Qwen3 MLX</strong><small id="settings-local-detail">Checking local model cache…</small></div><span id="settings-local-badge" class="availability-badge">—</span></div>
+              <div class="availability-row"><span class="availability-mark cloud-symbol">G</span><div><strong>Google Gemini</strong><small id="settings-google-detail">Checking optional provider…</small></div><span id="settings-google-badge" class="availability-badge">—</span></div>
+              <div class="availability-row"><span class="availability-mark cloud-symbol">G</span><div><strong>Groq · GPT-OSS 120B / Qwen3.8-27B</strong><small id="settings-groq-detail">Checking optional provider…</small></div><span id="settings-groq-badge" class="availability-badge">—</span></div>
+              <div class="settings-note"><strong>Local MLX model</strong><code id="settings-model-file">mlx-community/Qwen3-4B-Instruct-2507-4bit</code><span>Loaded from the Hugging Face MLX model cache.</span></div>
+              <div class="settings-note"><strong>Theme</strong><span>Use the theme control in the sidebar or top bar to switch appearance. The choice is saved in this browser.</span></div>
+            </article>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

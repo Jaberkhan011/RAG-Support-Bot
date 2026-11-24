@@ -4,7 +4,6 @@ from typing import Any
 
 import company_supportbot.config as config
 
-
 _model: Any = None
 
 

@@ -3,11 +3,12 @@
 import os
 import time
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
 
 import company_supportbot.config as config
 import company_supportbot.models as models
+from company_supportbot.api.auth import require_api_access
 from company_supportbot.documents import list_documents
 from company_supportbot.generation.prompts import CHAT_SYSTEM_PROMPT, RAG_SYSTEM_PROMPT
 from company_supportbot.generation.service import (
@@ -20,7 +21,7 @@ from company_supportbot.retrieval.pipeline import retrieve_documents
 from company_supportbot.schemas import ChatRequest
 from company_supportbot.state import record_query, state
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(require_api_access)])
 
 
 @router.get("/")
@@ -35,7 +36,7 @@ def status():
     return {
         "local_model": config.MODEL_NAME,
         "local_model_file": config.MODEL_FILE,
-        "local_model_cache": str(config.HF_HUB_CACHE),
+        "ollama_host": config.OLLAMA_HOST,
         "local_model_available": models.local_model_available(),
         "local_model_loaded": models.llm_device() != "not loaded",
         "embedding_model": config.EMBEDDING_MODEL,
@@ -106,7 +107,9 @@ def chat(request: ChatRequest):
     context = ""
     if mode == "rag":
         if state.store is None:
-            raise HTTPException(status_code=503, detail="The fixed corpus is not loaded.")
+            raise HTTPException(
+                status_code=503, detail="The fixed corpus is not loaded."
+            )
         try:
             retrieval = retrieve_documents(
                 state.store,

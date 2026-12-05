@@ -28,10 +28,12 @@ const fmtScore = (value) => value == null || !Number.isFinite(Number(value))
   ? "—" : Number(value).toFixed(3);
 
 async function api(path, options = {}) {
+  const apiToken = $("api-token")?.value.trim();
   const response = await fetch(path, {
     ...options,
     headers: {
       ...(options.body == null ? {} : { "Content-Type": "application/json" }),
+      ...(apiToken ? { Authorization: `Bearer ${apiToken}` } : {}),
       ...(options.headers || {}),
     },
     body: options.body == null ? options.body
@@ -51,16 +53,14 @@ const state = {
   documents: [],
   evaluationSet: null,
   retrievalRuns: [],
-  ragasRuns: [],
   selectedRetrieval: null,
-  selectedRagas: null,
   jobTimer: null,
   jobKind: null,
 };
 
 const pageTitles = {
   overview: "Overview", chat: "Chat", knowledge: "Knowledge Base",
-  retrieval: "Retrieval Evaluation", ragas: "RAGAS Evaluation",
+  retrieval: "Retrieval Evaluation",
   architecture: "System Architecture", settings: "Settings",
 };
 
@@ -80,7 +80,6 @@ function showPage(name) {
   setText("page-title", pageTitles[name]);
   if (name === "knowledge") refreshDocuments();
   if (name === "retrieval") refreshRetrieval();
-  if (name === "ragas") refreshRagas();
   if (name === "overview") refreshOverviewResults();
 }
 
@@ -120,7 +119,6 @@ const settings = {
   mode: $("s-mode"), provider: $("s-provider"),
   googleKey: $("s-google-key"), groqKey: $("s-groq-key"),
   retrieval: $("s-retrieval"), topk: $("s-topk"), rewrite: $("s-rewrite"),
-  evalAnswer: $("ragas-provider"), evalJudge: $("ragas-judge"),
 };
 const providerName = (provider) => ({
   local: "Local · Qwen3 MLX",
@@ -142,10 +140,7 @@ function loadSettings() {
   syncSettings();
 }
 function syncSettings() {
-  const selectedProviders = [
-    settings.provider.value,
-    settings.evalAnswer.value, settings.evalJudge.value,
-  ];
+  const selectedProviders = [settings.provider.value];
   $("google-key-field").hidden = !selectedProviders.includes("google");
   $("groq-key-field").hidden = !selectedProviders.some((provider) =>
     ["groq", "groq_qwen"].includes(provider));
@@ -191,7 +186,7 @@ function updateStatusUI(status) {
   }
   syncSettings();
 
-  const providerSelects = [settings.provider, settings.evalAnswer, settings.evalJudge];
+  const providerSelects = [settings.provider];
   providerSelects.forEach((select) => {
     select.querySelector('[value="google"]').disabled = !status.google_available;
     select.querySelector('[value="groq"]').disabled = !status.groq_available;
@@ -249,13 +244,10 @@ function updateStatusUI(status) {
   setText("overview-provider", providerName(settings.provider.value));
   if (status.top_k_max) {
     $("retrieval-k").max = status.top_k_max;
-    $("ragas-k").max = status.top_k_max;
   }
   if (firstStatus) {
     $("retrieval-k").value = status.top_k_default || 10;
-    $("ragas-k").value = status.top_k_default || 10;
     $("retrieval-rewrite").checked = Boolean(status.rewrite_default);
-    $("ragas-rewrite").checked = Boolean(status.rewrite_default);
   }
 }
 
@@ -276,6 +268,7 @@ async function refreshStatus() {
   }
 }
 $("refresh-overview").addEventListener("click", refreshStatus);
+$("api-token")?.addEventListener("change", refreshStatus);
 
 /* Fixed corpus document library */
 function renderDocuments(documents) {
@@ -478,36 +471,34 @@ async function loadEvaluationSet() {
     setText("retrieval-query-count",
       `${data.query_count} usable queries · ${data.excluded_query_count || 0} queries excluded for unmatched facts`);
     showError("retrieval-error", "");
-    showError("ragas-error", "");
   } catch (error) {
     state.evaluationSet = null;
     setText("retrieval-query-count", "Supplied evaluation CSV unavailable");
     showError("retrieval-error", error.message);
-    showError("ragas-error", error.message);
   }
 }
 
 /* Shared evaluation job polling */
 function jobElements(kind) {
-  const prefix = kind === "retrieval" ? "retrieval" : "ragas";
+  const prefix = "retrieval";
   return {
     prefix, progress: $(`${prefix}-progress`), phase: $(`${prefix}-progress-phase`),
     count: $(`${prefix}-progress-count`), fill: $(`${prefix}-progress-fill`),
     error: $(`${prefix}-error`),
-    buttons: kind === "retrieval" ? [$("retrieval-run")] : [$("ragas-run")],
+    buttons: [$("retrieval-run")],
   };
 }
 async function pollJob() {
   clearTimeout(state.jobTimer);
   try {
     const job = await api("/api/eval/status");
-    const kind = job.kind === "retrieval" ? "retrieval" : "ragas";
+    const kind = "retrieval";
     const ui = jobElements(kind);
     if (job.running) {
       state.jobKind = kind;
       ui.progress.hidden = false;
       ui.buttons.forEach((button) => { button.disabled = true; });
-      ui.phase.textContent = `${kind === "retrieval" ? "Retrieving CSV queries" : "Running RAGAS"} · ${job.phase || "working"}`;
+      ui.phase.textContent = `Retrieving CSV queries · ${job.phase || "working"}`;
       ui.count.textContent = job.total ? `${job.done} / ${job.total}` : "";
       ui.fill.style.width = job.total ? `${Math.min(100, (job.done / job.total) * 100)}%` : "5%";
       state.jobTimer = setTimeout(pollJob, 1200);
@@ -520,11 +511,7 @@ async function pollJob() {
       if (job.error) showError(`${previous.prefix}-error`, job.error);
       else {
         showError(`${previous.prefix}-error`, "");
-        if (state.jobKind === "retrieval") {
-          await loadRetrievalHistory();
-        } else {
-          await loadRagasHistory();
-        }
+        await loadRetrievalHistory();
       }
       state.jobKind = null;
     }
@@ -743,154 +730,6 @@ $("retrieval-run").addEventListener("click", () => {
   });
 });
 
-/* RAGAS evaluation */
-const ragasMetricLabels = [
-  ["faithfulness", "Faithfulness", "Answer supported by retrieved context"],
-  ["answer_relevancy", "Answer relevancy", "Answer addresses the question"],
-  ["id_based_context_precision", "Context precision", "Retrieved mapped gold chunks are relevant"],
-  ["id_based_context_recall", "Context recall", "Mapped gold chunks are retrieved"],
-];
-const ragasMetricValue = (metrics, key) => key === "answer_relevancy"
-  ? metrics?.answer_relevancy ?? metrics?.response_relevancy : metrics?.[key];
-function renderRagasResult(run) {
-  state.selectedRagas = run;
-  const metrics = run?.ragas || {};
-  const keys = ragasMetricLabels.filter(([key]) =>
-    Object.hasOwn(metrics, key) || (key === "answer_relevancy" && Object.hasOwn(metrics, "response_relevancy")));
-  const container = $("ragas-metrics");
-  container.replaceChildren();
-  if (!run) container.append(make("p", "history-empty", "No RAGAS evaluation runs yet."));
-  keys.forEach(([key, label, note]) => container.append(metricCard(key, label, ragasMetricValue(metrics, key), note, "ragas")));
-  setText("ragas-run-meta", run
-    ? `${run.config?.n_items ?? run.items?.length ?? 0} samples · answer ${run.config?.answer_model || "—"} · judge ${run.config?.judge || "—"} · ${formatDate(run.created_at)}`
-    : "Select a run to inspect its samples.");
-  renderRagasSamples(run);
-}
-function renderRagasSamples(run) {
-  const body = $("ragas-samples");
-  body.replaceChildren();
-  if (!run?.items?.length) {
-    const row = make("tr");
-    const cell = make("td", "", "No per-sample results are available.");
-    cell.colSpan = 6;
-    row.append(cell);
-    body.append(row);
-    return;
-  }
-  run.items.forEach((item) => {
-    const scores = item.ragas || {};
-    const row = make("tr");
-    row.append(make("td", "", item.query_type || "Unknown"));
-    const questionCell = make("td");
-    const detail = make("details", "sample-detail");
-    const summary = make("summary", "sample-question", item.question || "Question");
-    const sample = make("div", "sample-details");
-    add(sample,
-      make("p", "", `Answer: ${item.answer || "—"}`),
-      make("p", "", `Searched queries: ${(item.queries || []).join(" · ") || "—"}`),
-      make("p", "", `Retrieved chunks: ${(item.retrieved_chunk_ids || []).join(", ") || "—"}`));
-    add(detail, summary, sample);
-    questionCell.append(detail);
-    row.append(questionCell);
-    [
-      scores.faithfulness, scores.answer_relevancy ?? scores.response_relevancy,
-      scores.id_based_context_precision, scores.id_based_context_recall,
-    ].forEach((score) => row.append(make("td", "", fmtScore(score))));
-    body.append(row);
-  });
-}
-function renderRagasHistory() {
-  const body = $("ragas-history-body");
-  $("ragas-history").replaceChildren();
-  $("ragas-compare").replaceChildren();
-  if (!state.ragasRuns.length) {
-    body.replaceChildren();
-    const row = make("tr");
-    const cell = make("td", "", "No RAGAS evaluation runs yet.");
-    cell.colSpan = 6;
-    row.append(cell);
-    body.append(row);
-    $("ragas-comparison").hidden = true;
-    renderRagasResult(null);
-    return;
-  }
-  state.ragasRuns.forEach((run) => {
-    const label = `${formatDate(run.created_at)} · ${run.config?.judge || "judge"}`;
-    $("ragas-history").add(new Option(label, run.run_id));
-    $("ragas-compare").add(new Option(label, run.run_id));
-    const row = make("tr");
-    [
-      formatDate(run.created_at), run.config?.dataset_id || "—", run.config?.answer_model || "—",
-      run.config?.judge || "—",       fmtScore(ragasMetricValue(run.ragas, "faithfulness")),
-      fmtScore(ragasMetricValue(run.ragas, "answer_relevancy")),
-    ].forEach((value) => row.append(make("td", "", value)));
-    body.append(row);
-  });
-  const selected = state.ragasRuns.find((run) => run.run_id === state.selectedRagas?.run_id) || state.ragasRuns[0];
-  $("ragas-history").value = selected.run_id;
-  $("ragas-compare").value = state.ragasRuns[1]?.run_id || state.ragasRuns[0].run_id;
-  renderRagasResult(selected);
-  renderRagasComparison();
-}
-function renderRagasComparison() {
-  const selected = state.ragasRuns.find((run) => run.run_id === $("ragas-history").value);
-  const compared = state.ragasRuns.find((run) => run.run_id === $("ragas-compare").value);
-  const box = $("ragas-comparison");
-  if (!selected || !compared || selected.run_id === compared.run_id) {
-    box.hidden = true;
-    return;
-  }
-  const deltas = ragasMetricLabels.filter(([key]) => ragasMetricValue(selected.ragas, key) != null && ragasMetricValue(compared.ragas, key) != null)
-    .map(([key, label]) => {
-      const delta = Number(ragasMetricValue(selected.ragas, key)) - Number(ragasMetricValue(compared.ragas, key));
-      return `${label}: ${delta > 0 ? "+" : ""}${delta.toFixed(3)}`;
-    });
-  box.textContent = `Selected run vs comparison run: ${deltas.join(" · ") || "No common RAGAS metrics"}`;
-  box.hidden = false;
-}
-async function loadRagasHistory() {
-  try {
-    const response = await api("/api/eval/history");
-    state.ragasRuns = response.runs || [];
-    if (state.ragasRuns.length) {
-      const latest = state.ragasRuns[0];
-      state.ragasRuns[0] = await api(`/api/eval/history/${encodeURIComponent(latest.run_id)}`);
-    }
-    renderRagasHistory();
-    return state.ragasRuns;
-  } catch (error) {
-    showError("ragas-error", error.message);
-    return [];
-  }
-}
-async function refreshRagas() {
-  await loadEvaluationSet();
-  await loadRagasHistory();
-  await pollJob();
-}
-$("ragas-history").addEventListener("change", async () => {
-  const id = $("ragas-history").value;
-  try {
-    const run = await api(`/api/eval/history/${encodeURIComponent(id)}`);
-    renderRagasResult(run);
-    renderRagasComparison();
-  } catch (error) { showError("ragas-error", error.message); }
-});
-$("ragas-compare").addEventListener("change", renderRagasComparison);
-$("ragas-run").addEventListener("click", () => {
-  const topK = Number($("ragas-k").value);
-  if (!Number.isInteger(topK) || topK < 1) return showError("ragas-error", "Top-K must be a positive integer.");
-  startJob("ragas", "/api/eval/run", {
-    top_k: topK,
-    retrieval: $("ragas-mode").value,
-    rewrite: $("ragas-rewrite").checked,
-    provider: $("ragas-provider").value,
-    judge: $("ragas-judge").value,
-    api_key: providerKey($("ragas-provider").value),
-    judge_api_key: providerKey($("ragas-judge").value),
-  });
-});
-
 async function refreshOverviewResults() {
   try {
     const retrieval = await api("/api/eval/retrieval/history");
@@ -903,24 +742,12 @@ async function refreshOverviewResults() {
       setText("overview-retrieval-date", "Metrics use labeled chunk pairs");
     }
   } catch { /* evaluations may not have been run yet */ }
-  try {
-    const ragas = await api("/api/eval/history");
-    const latest = ragas.runs?.[0];
-    if (latest) {
-      setText("overview-ragas-result", `Faithfulness ${fmtScore(latest.ragas?.faithfulness)}`);
-      setText("overview-ragas-date", formatDate(latest.created_at));
-    } else {
-      setText("overview-ragas-result", "No runs yet");
-      setText("overview-ragas-date", "Answer and context quality");
-    }
-  } catch { /* evaluations may not have been run yet */ }
 }
 
 async function refreshKnowledgeAndEvaluations() {
   await refreshStatus();
   await refreshOverviewResults();
   await refreshRetrieval();
-  await refreshRagas();
 }
 
 loadSettings();

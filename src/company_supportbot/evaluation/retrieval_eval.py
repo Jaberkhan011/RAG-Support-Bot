@@ -115,7 +115,11 @@ def _run_single_retrieval_evaluation(
             "n_items": len(results),
         },
         "metrics": aggregate_ranking_metrics(
-            [result["metrics"] for result in results]
+            [
+                result["metrics"]
+                for result in results
+                if result.get("eligible_for_scoring", not result.get("unmatched_facts"))
+            ]
         ),
         "by_query_type": {
             query_type: {

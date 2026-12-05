@@ -3,7 +3,9 @@
 import faulthandler
 import hashlib
 import json
+import shutil
 import time
+import threading
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -14,6 +16,8 @@ import numpy as np
 import company_supportbot.config as config
 import company_supportbot.models as models
 from company_supportbot.retrieval.chroma_store import ChromaStore
+
+_reindex_lock = threading.RLock()
 
 # ----------------------------------------------------------------------
 # PDF -> chunks
@@ -314,6 +318,27 @@ def corpus_document_id(pdf_path: Path) -> str:
 
 
 def load_corpus(rebuild_ids: set[str] | None = None) -> ChromaStore:
+    with _reindex_lock:
+        return _load_corpus(rebuild_ids)
+
+
+def _replace_directory(source: Path, destination: Path) -> None:
+    backup = destination.with_name(destination.name + ".previous")
+    if backup.exists():
+        shutil.rmtree(backup)
+    if destination.exists():
+        destination.rename(backup)
+    try:
+        source.rename(destination)
+    except Exception:
+        if backup.exists() and not destination.exists():
+            backup.rename(destination)
+        raise
+    if backup.exists():
+        shutil.rmtree(backup)
+
+
+def _load_corpus(rebuild_ids: set[str] | None = None) -> ChromaStore:
     """Load unchanged per-PDF indexes, rebuild changed files, and join the corpus."""
     from company_supportbot.state import set_corpus
 
@@ -365,7 +390,10 @@ def load_corpus(rebuild_ids: set[str] | None = None) -> ChromaStore:
             store = ChromaStore.load(index_dir)
             print(f"[CORPUS] Reused {relative}")
         else:
-            store, _ = build_vector_db(pdf_path, index_dir=index_dir)
+            temporary_dir = index_dir.with_name(index_dir.name + ".tmp-" + uuid.uuid4().hex[:8])
+            if temporary_dir.exists():
+                shutil.rmtree(temporary_dir)
+            store, _ = build_vector_db(pdf_path, index_dir=temporary_dir)
             manifest = {
                 "file_hash": file_hash,
                 "relative_path": relative.as_posix(),
@@ -373,10 +401,11 @@ def load_corpus(rebuild_ids: set[str] | None = None) -> ChromaStore:
                 "indexed_at": datetime.now(timezone.utc).isoformat(),
                 "index_signature": index_signature,
             }
-            manifest_path.write_text(
+            (temporary_dir / "corpus_document.json").write_text(
                 json.dumps(manifest, ensure_ascii=False, indent=2),
                 encoding="utf-8",
             )
+            _replace_directory(temporary_dir, index_dir)
             print(f"[CORPUS] Indexed {relative}")
         stores.append(store)
         documents.append(
@@ -399,21 +428,43 @@ def load_corpus(rebuild_ids: set[str] | None = None) -> ChromaStore:
         vectors.extend(store.embeddings())
 
     combined_dir = config.VECTOR_DB_ROOT / "chroma_combined"
-    if combined_dir.exists():
-        import shutil
-
-        shutil.rmtree(combined_dir)
-    combined = ChromaStore.build(
-        np.asarray(vectors, dtype=np.float32),
-        texts,
-        metadatas,
-        combined_dir,
-        name=config.CORPUS_NAME,
-        pdf=config.CORPUS_NAME,
-    )
-    print("[BM25] Building corpus keyword index...", flush=True)
-    _ = combined.bm25
-    set_corpus(combined, documents, corpus_digest.hexdigest())
+    corpus_signature = [
+        config.EMBEDDING_MODEL,
+        config.SEMANTIC_BREAKPOINT_TYPE,
+        config.SEMANTIC_BREAKPOINT_THRESHOLD,
+    ]
+    corpus_fingerprint = corpus_digest.hexdigest() + "-" + hashlib.sha256(
+        json.dumps(corpus_signature, ensure_ascii=False).encode("utf-8")
+    ).hexdigest()
+    manifest_path = combined_dir / "corpus_combined.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.is_file() else {}
+    if (
+        not rebuild_ids
+        and manifest.get("fingerprint") == corpus_fingerprint
+        and ChromaStore.exists(combined_dir)
+    ):
+        combined = ChromaStore.load(combined_dir)
+        print("[CORPUS] Reused combined index")
+    else:
+        temporary_dir = combined_dir.with_name(combined_dir.name + ".tmp-" + uuid.uuid4().hex[:8])
+        if temporary_dir.exists():
+            shutil.rmtree(temporary_dir)
+        combined = ChromaStore.build(
+            np.asarray(vectors, dtype=np.float32),
+            texts,
+            metadatas,
+            temporary_dir,
+            name=config.CORPUS_NAME,
+            pdf=config.CORPUS_NAME,
+        )
+        print("[BM25] Building corpus keyword index...", flush=True)
+        _ = combined.bm25
+        (temporary_dir / "corpus_combined.json").write_text(
+            json.dumps({"fingerprint": corpus_fingerprint}, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        _replace_directory(temporary_dir, combined_dir)
+    set_corpus(combined, documents, corpus_fingerprint)
     print(
         f"[CORPUS] {config.CORPUS_NAME} ready: {len(documents)} documents, "
         f"{combined.count()} chunks"

@@ -18,6 +18,5 @@ vector_dbs/
 data/
 *.egg-info/
 .vscode
-tests
 docs
 .DS_store

@@ -1,8 +1,10 @@
 """Lazy singletons for the embedding model and the local LLM."""
 
+import json
 import time
-from pathlib import Path
 from threading import Lock
+from urllib.error import URLError
+from urllib.request import urlopen
 
 import company_supportbot.config as config
 
@@ -11,24 +13,10 @@ import company_supportbot.config as config
 
 _embedder = None
 _lc_embedder = None
-_llm = None
-
 _load_lock = Lock()
 
-# Serialises *all* local-LLM generation (chat, rewriter, eval, RAGAS judge).
+# Serialises all local-LLM generation (chat and query rewriting).
 model_lock = Lock()
-
-
-def _cached_mlx_snapshot() -> Path | None:
-    """Return the newest cached snapshot under ~/.cache/huggingface/hub."""
-    repo_dir = config.HF_HUB_CACHE / (
-        "models--" + config.MODEL_NAME.replace("/", "--")
-    )
-    snapshots = repo_dir / "snapshots"
-    if not snapshots.is_dir():
-        return None
-    candidates = [path for path in snapshots.iterdir() if path.is_dir()]
-    return max(candidates, key=lambda path: path.stat().st_mtime) if candidates else None
 
 
 def get_embedder():
@@ -40,15 +28,13 @@ def get_embedder():
 
             print("Loading SentenceTransformer...")
             start = time.perf_counter()
-            _embedder = SentenceTransformer(
-                config.EMBEDDING_MODEL, device="cpu")
-            print(
-                f"SentenceTransformer loaded: {time.perf_counter() - start:.2f}s")
+            _embedder = SentenceTransformer(config.EMBEDDING_MODEL, device="cpu")
+            print(f"SentenceTransformer loaded: {time.perf_counter() - start:.2f}s")
     return _embedder
 
 
 def get_langchain_embedder():
-    """LangChain wrapper (needed by SemanticChunker and RAGAS)."""
+    """LangChain wrapper needed by the semantic chunker."""
     global _lc_embedder
     with _load_lock:
         if _lc_embedder is None:
@@ -64,45 +50,28 @@ def get_langchain_embedder():
 
 
 def get_llm():
-    """Load the local MLX model and tokenizer on first use."""
-    global _llm
-    with _load_lock:
-        if _llm is None:
-            from mlx_lm import load
-
-            print("Loading local MLX model...")
-            start = time.perf_counter()
-            if config.LOCAL_MODEL_PATH is not None:
-                model_path = config.LOCAL_MODEL_PATH
-                if not model_path.is_dir():
-                    raise FileNotFoundError(
-                        f"LOCAL_MODEL_PATH does not point to an MLX model directory: {model_path}"
-                    )
-            else:
-                model_path = _cached_mlx_snapshot() or config.MODEL_NAME
-            _llm = load(str(model_path))
-            print(f"MLX model loaded: {time.perf_counter() - start:.2f}s")
-    return _llm
+    """Return the configured Ollama model name."""
+    return config.MODEL_NAME
 
 
 def llm_device() -> str:
-    return "mlx" if _llm is not None else "not loaded"
+    return "ollama"
 
 
 def local_model_available() -> bool:
-    if config.LOCAL_MODEL_PATH is not None:
-        return config.LOCAL_MODEL_PATH.is_dir()
-
-    from huggingface_hub import try_to_load_from_cache
-
-    cached_path = _cached_mlx_snapshot()
-    if cached_path is not None:
-        return True
-    cached_config = try_to_load_from_cache(config.MODEL_NAME, "config.json")
-    return isinstance(cached_config, str) and Path(cached_config).is_file()
+    try:
+        with urlopen(f"{config.OLLAMA_HOST}/api/tags", timeout=2) as response:
+            tags = json.loads(response.read().decode("utf-8"))
+        return any(
+            model.get("name") == config.MODEL_NAME
+            or model.get("model") == config.MODEL_NAME
+            for model in tags.get("models", [])
+        )
+    except (URLError, TimeoutError, json.JSONDecodeError, OSError):
+        return False
 
 
 def load_embedding_only():
-    """Startup helper: load embedders, leave the MLX model lazy."""
+    """Startup helper: load embedders only; Ollama loads models on demand."""
     get_embedder()
     get_langchain_embedder()

@@ -228,14 +228,13 @@ def load_eval_set(store=None) -> dict:
         for item in mapped_items
         for fact in item["unmatched_facts"]
     ]
-    excluded_items = [item for item in mapped_items if item["unmatched_facts"]]
-    # An item with even one unmatched Supporting Fact cannot be scored fairly:
-    # its gold context is incomplete. Keep the mapping cache intact for audit,
-    # but exclude those queries from both evaluation workflows.
-    mapped_items = [item for item in mapped_items if not item["unmatched_facts"]]
+    for item in mapped_items:
+        item["eligible_for_scoring"] = not item["unmatched_facts"]
+    excluded_items = [item for item in mapped_items if not item["eligible_for_scoring"]]
+    eligible_items = [item for item in mapped_items if item["eligible_for_scoring"]]
     matched_fact_count = sum(
         1
-        for item in mapped_items
+        for item in eligible_items
         for fact in item["supporting_facts"]
         if fact["matched"]
     )
@@ -248,11 +247,11 @@ def load_eval_set(store=None) -> dict:
         "excluded_query_count": len(excluded_items),
         "source_query_count": len(rows),
         "supporting_fact_count": sum(
-            len(item["supporting_facts"]) for item in mapped_items
+            len(item["supporting_facts"]) for item in eligible_items
         ),
         "matched_fact_count": sum(
             1
-            for item in mapped_items
+            for item in eligible_items
             for fact in item["supporting_facts"]
             if fact["matched"]
         ),

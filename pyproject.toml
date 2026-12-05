@@ -10,7 +10,6 @@ dependencies = [
     "fastapi",
     "uvicorn",
     "python-dotenv",
-    "mlx-lm",
     "huggingface-hub",
     "pydantic",
     "pypdf",
@@ -23,15 +22,19 @@ dependencies = [
     "langchain-experimental",
     "langchain-chroma",
     "bm25s",
-    "ragas>=0.2",
     "langchain-community>=0.4,<0.4.2",
     "langchain-google-genai>=3.2.0",
     "langchain-groq>=1.1.3",
 ]
 
 [project.optional-dependencies]
+dev = ["pytest", "pytest-cov", "ruff"]
 google = ["langchain-google-genai"]
 groq = ["langchain-groq"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
 
 [tool.setuptools.packages.find]
 where = ["src"]

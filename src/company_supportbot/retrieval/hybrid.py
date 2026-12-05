@@ -67,6 +67,7 @@ def search(
     dense_ms = bm25_ms = 0.0
     orig_dense_rank: Dict[int, int] = {}
     orig_bm25_rank: Dict[int, int] = {}
+    orig_dense_scores: Dict[int, float] = {}
 
     for qi, query in enumerate(queries):
         weight = (
@@ -81,6 +82,7 @@ def search(
             weights.append(weight)
             if qi == 0:
                 orig_dense_rank = {row: r for r, (row, _) in enumerate(hits, 1)}
+                orig_dense_scores = {row: score for row, score in hits}
 
         if candidate_mode in ("hybrid", "bm25"):
             t = time.perf_counter()
@@ -106,13 +108,17 @@ def search(
         selected = fused[:top_k]
 
     rows = [row for row, _ in selected]
+    dense_scores = orig_dense_scores
     return {
         "rows": rows,
         "documents": [store.texts[r] for r in rows],
         "metadatas": [store.metadatas[r] for r in rows],
         "scores": [round(s, 5) for _, s in selected],
         # Cosine *distance* vs. the original query (kept for UI compatibility).
-        "distances": [round(1.0 - store.similarity(query_vecs[0], r), 4) for r in rows],
+        "distances": [
+            round(1.0 - dense_scores.get(r, store.similarity(query_vecs[0], r)), 4)
+            for r in rows
+        ],
         "dense_ranks": [orig_dense_rank.get(r) for r in rows],
         "bm25_ranks": [orig_bm25_rank.get(r) for r in rows],
         "timing": {

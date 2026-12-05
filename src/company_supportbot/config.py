@@ -9,6 +9,8 @@ from dotenv import load_dotenv
 load_dotenv()
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
+ENVIRONMENT = os.getenv("ENVIRONMENT", "development").strip().lower()
+API_AUTH_TOKEN = os.getenv("API_AUTH_TOKEN", "").strip()
 
 
 def _resolve(path: str) -> Path:
@@ -47,20 +49,15 @@ STATIC_DIR = Path(__file__).resolve().parent / "web" / "static"
 EVAL_DIR = DATA_DIR / "evaluations"
 RETRIEVAL_EVAL_DIR = EVAL_DIR / "retrieval_runs"
 GOLD_MAPPING_PATH = EVAL_DIR / "gold_mapping.json"
-EVAL_RESULTS_PATH = EVAL_DIR / "latest_results.json"
 RESULTS_AGGREGATE_PATH = EVAL_DIR / "results_aggregate.csv"
 for _directory in (VECTOR_DB_ROOT, EVAL_DIR, RETRIEVAL_EVAL_DIR):
     _directory.mkdir(parents=True, exist_ok=True)
 
 
 # ---- Models -------------------------------------------------------------
-MODEL_NAME = os.getenv("LOCAL_MODEL", "mlx-community/Qwen3-4B-Instruct-2507-4bit")
-MODEL_FILE = "MLX model repository"
-_local_model_path = os.getenv("LOCAL_MODEL_PATH")
-LOCAL_MODEL_PATH = (
-    _resolve(os.path.expanduser(_local_model_path)) if _local_model_path else None
-)
-HF_HUB_CACHE = _resolve(os.getenv("HF_HUB_CACHE", "~/.cache/huggingface/hub"))
+MODEL_NAME = os.getenv("LOCAL_MODEL", "qwen3.5:4b-mlx")
+MODEL_FILE = "Ollama model"
+OLLAMA_HOST = os.getenv("OLLAMA_HOST", "http://127.0.0.1:11434").rstrip("/")
 LLM_CONTEXT_SIZE = int(os.getenv("LLM_CONTEXT_SIZE", "8192"))
 LLM_GPU_LAYERS = int(os.getenv("LLM_GPU_LAYERS", "0"))
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
@@ -98,5 +95,3 @@ SEMANTIC_BREAKPOINT_THRESHOLD = float(os.getenv("SEMANTIC_BREAKPOINT_THRESHOLD",
 
 # ---- Evaluation ---------------------------------------------------------
 EVAL_GOLD_MATCH_THRESHOLD = float(os.getenv("EVAL_GOLD_MATCH_THRESHOLD", "0.65"))
-EVAL_JUDGE_MAX_NEW_TOKENS = int(os.getenv("EVAL_JUDGE_MAX_NEW_TOKENS", "1024"))
-EVAL_RAGAS_QUERY_LIMIT = int(os.getenv("EVAL_RAGAS_QUERY_LIMIT", "30"))

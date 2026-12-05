@@ -1,39 +1,59 @@
-"""Low-level local-LLM chat generation (shared by chat, rewriter, eval, RAGAS judge)."""
+"""Low-level local-LLM chat generation shared by chat and query rewriting."""
 
+import json
 import time
 from typing import Dict, List, Tuple
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
 
-import company_supportbot.config as config
-import company_supportbot.models as models
+from company_supportbot import config, models
 
 
 def generate_chat(
     messages: List[Dict[str, str]],
     max_new_tokens: int = config.MAX_NEW_TOKENS,
 ) -> Tuple[str, dict]:
-    """Generate a reply with MLX-LM. Returns (text, stats)."""
-    model, tokenizer = models.get_llm()
-    from mlx_lm import generate
-
-    prompt = tokenizer.apply_chat_template(
-        messages, tokenize=False, add_generation_prompt=True
+    """Generate a reply through Ollama with thinking disabled."""
+    model = models.get_llm()
+    payload = {
+        "model": model,
+        "messages": messages,
+        "stream": False,
+        "think": False,
+        "options": {
+            "num_predict": max_new_tokens,
+            "num_ctx": config.LLM_CONTEXT_SIZE,
+        },
+    }
+    request = Request(
+        f"{config.OLLAMA_HOST}/api/chat",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
     )
 
     with models.model_lock:
         start = time.perf_counter()
-        text = generate(
-            model,
-            tokenizer,
-            prompt=prompt,
-            max_tokens=max_new_tokens,
-            verbose=False,
-        )
+        try:
+            with urlopen(request, timeout=300) as response:
+                result = json.loads(response.read().decode("utf-8"))
+        except HTTPError as exc:
+            detail = exc.read().decode("utf-8", errors="replace")
+            raise RuntimeError(f"Ollama returned HTTP {exc.code}: {detail}") from exc
+        except (URLError, TimeoutError, OSError) as exc:
+            raise RuntimeError(
+                f"Could not connect to Ollama at {config.OLLAMA_HOST}. "
+                "Start Ollama and ensure the model is pulled."
+            ) from exc
         generation_s = time.perf_counter() - start
 
+    message = result.get("message") or {}
+    text = message.get("content")
     if not isinstance(text, str):
-        raise RuntimeError("The local MLX model returned no text response.")
-    input_tokens = len(tokenizer.encode(prompt))
-    output_tokens = len(tokenizer.encode(text))
+        raise RuntimeError("The Ollama model returned no text response.")
+
+    input_tokens = result.get("prompt_eval_count", 0)
+    output_tokens = result.get("eval_count", len(text.split()))
 
     return text.strip(), {
         "provider": "local",

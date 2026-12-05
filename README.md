@@ -1,13 +1,12 @@
 # Company SupportBot
 
-Company SupportBot is a local-first question-answering app for configurable PDF corpora such as ZX Bank and CloudWay-24, with chat, source citations, retrieval evaluation, and RAGAS evaluation.
+Company SupportBot is a local-first question-answering app for configurable PDF corpora such as ZX Bank and CloudWay-24, with chat, source citations, and retrieval evaluation.
 
 - **Retrieval:** dense Chroma and BM25 search combined with Reciprocal Rank Fusion
 - **Query rewriting:** a local LLM can expand each question before searching
-- **Generation:** local Qwen3-4B Instruct MLX through MLX-LM, Gemini, or Groq GPT-OSS/Qwen
+- **Generation:** local Qwen3.5 4B through Ollama, Gemini, or Groq GPT-OSS/Qwen
 - **Retrieval evaluation:** Recall@K, Recall@K/2, Precision@K, Precision@K/2, MRR, nDCG@K, nDCG@K/2, and latency over the supplied query CSV
-- **MiniLM reranking:** optional `cross-encoder/ms-marco-MiniLM-L-6-v2` reranking is available for chat, RAGAS, and retrieval evaluation
-- **RAGAS evaluation:** faithfulness, answer relevancy, context precision, and context recall, independent of retrieval-only metrics
+- **MiniLM reranking:** optional `cross-encoder/ms-marco-MiniLM-L-6-v2` reranking is available for chat and retrieval evaluation
 - **Corpus:** configured PDF corpus indexed on startup; unchanged PDFs reuse their persisted indexes
 - **Frontend:** plain HTML, CSS and JavaScript served by FastAPI (no build step)
 
@@ -42,8 +41,7 @@ Each ranked list gives a passage a score of `weight / (60 + rank)`. Scores are s
 The dashboard keeps the two evaluation workflows independent:
 
 - **Retrieval Evaluation** runs search only over every row in the supplied CSV. Its Supporting Facts are mapped to indexed chunks using normalized text, token overlap, and fuzzy matching, with normalized filename stems used to narrow candidates. It reports Recall@K, Precision@K, MRR, nDCG@K, latency, unmatched fact counts, and metrics broken down by `Query Type`.
-- **RAGAS Evaluation** generates answers for the same CSV queries and separately scores faithfulness, answer relevancy, and context precision/recall against Supporting Facts mapped to corpus chunks. The CSV has no reference answers, so answer correctness is skipped.
-- Both workflows keep historical runs, run comparison, and per-query inspection. RAGAS answer provider and judge can each be local, Gemini, Groq GPT-OSS, or Groq Qwen3.8-27B.
+- Retrieval evaluation keeps historical runs, run comparison, and per-query inspection.
 
 Gold chunk mappings are cached under `data/evaluations/gold_mapping.json` and regenerated when the query CSV, corpus, or matching threshold changes. Approximate text matching can miss paraphrased facts or match similar passages; inspect the reported unmatched supporting facts and per-query results when interpreting scores.
 
@@ -64,8 +62,6 @@ The current aggregate export is based on the latest stored ZX Bank retrieval run
 | query_type | Temporal | 4 | 0.2500 | 0.2500 | 0.0250 | 0.0500 | 0.0625 | 0.1077 | 0.1077 |
 | enterprise | ZX Bank | 247 | 0.7922 | 0.7436 | 0.0879 | 0.1636 | 0.6331 | 0.6590 | 0.6424 |
 
-> A local model can be a noisy RAGAS judge. It sometimes fails to return the structured output RAGAS expects, which shows up as `n/a`. Choose Gemini or Groq for cloud judging.
-
 Gemini and Groq use their respective keys entered under Settings or `GOOGLE_API_KEY` / `GROQ_API_KEY` from the environment.
 
 ## Project structure
@@ -83,7 +79,7 @@ src/
     api/
       routes_core.py      /, /api/status, /api/corpus, /api/chat
       routes_documents.py /api/documents listing, source PDF and reindex
-      routes_eval.py      /api/eval/* retrieval and RAGAS workflows
+      routes_eval.py      /api/eval/* retrieval evaluation workflows
     ingestion/
       indexing.py         PDF extraction, chunking, and per-file index caching
     retrieval/
@@ -99,7 +95,6 @@ src/
       prompts.py          Prompt text
     evaluation/
       query_dataset.py    CSV loading and cached gold-chunk mapping
-      ragas_eval.py       Answer generation and RAGAS scoring
       retrieval_eval.py   Retrieval-only metrics and history
       retrieval_metrics.py Ranking metrics for labeled chunks
       aggregate_results.py Grouped CSV metrics export
@@ -117,24 +112,22 @@ data/
 
 ## Setup
 
-Requires Python 3.10+, [uv](https://docs.astral.sh/uv/), and the local MLX model (the app loads it from the Hugging Face cache).
+Requires Python 3.10+, [uv](https://docs.astral.sh/uv/), and Ollama.
 
-To use an MLX model directory already on disk, set `LOCAL_MODEL_PATH` in `.env`. This takes precedence over the Hugging Face cache:
-
-```dotenv
-LOCAL_MODEL_PATH="/path/to/Qwen3-4B-Instruct-2507-4bit"
-```
-
-Alternatively, download the configured model into the Hugging Face cache once:
+Install/pull the configured local model once:
 
 ```bash
 uv sync
-
-# inference then works offline
-uv run hf download mlx-community/Qwen3-4B-Instruct-2507-4bit --local-dir ./models/Qwen3-4B-Instruct-2507-4bit
+ollama pull qwen3.5:4b-mlx
 
 uv run uvicorn company_supportbot.main:app --reload
 ```
+
+For non-local deployments, set `ENVIRONMENT=production` and `API_AUTH_TOKEN`.
+The production startup refuses to run without a token. Enter that value in
+Settings → API bearer token; the browser sends it as
+`Authorization: Bearer <token>` for `/api/*` requests. The value is not saved
+by the frontend. Evaluation and reindex routes require the same token.
 
 Open http://127.0.0.1:8000.
 
@@ -154,7 +147,7 @@ CORPUS_DIR="/absolute/path/to/cloudway24_data"
 EVAL_QUERIES_CSV="/absolute/path/to/test_out.csv"
 ```
 
-The configured corpus is indexed automatically during application startup. Chroma collections are persisted below `data/vector_dbs/`; PDFs whose content and indexing settings are unchanged reuse their stored index. Retrieval evaluation excludes queries with unmatched Supporting Facts. RAGAS uses the configured sample limit (50 by default) from the remaining queries.
+The configured corpus is indexed automatically during application startup. Chroma collections are persisted below `data/vector_dbs/`; PDFs whose content and indexing settings are unchanged reuse their stored index. Retrieval evaluation keeps queries with unmatched Supporting Facts for auditability and excludes them from scored aggregates.
 
 ### Gemini (optional)
 
@@ -173,17 +166,14 @@ Set these in a `.env` file or the environment. All are optional.
 | `CORPUS_DIR` | `./data/evaluations/datasets/cloudway24_data` | Fixed PDF corpus directory |
 | `EVAL_QUERIES_CSV` | `./data/evaluations/test_out.csv` | CSV containing evaluation queries and Supporting Facts |
 | `EVAL_GOLD_MATCH_THRESHOLD` | `0.65` | Token-overlap/fuzzy match threshold for mapping Supporting Facts |
-| `LOCAL_MODEL` | `mlx-community/Qwen3-4B-Instruct-2507-4bit` | Hugging Face repository for the local MLX model |
-| `HF_HUB_CACHE` | `~/.cache/huggingface/hub` | Hugging Face cache directory used for the local MLX snapshot |
-| `LOCAL_MODEL` | `mlx-community/Qwen3-4B-Instruct-2507-4bit` | Hugging Face MLX model repository |
-| `LOCAL_MODEL_PATH` | unset | Optional direct path to a local MLX model directory; takes precedence over the Hugging Face cache |
+| `LOCAL_MODEL` | `qwen3.5:4b-mlx` | Ollama model name used for local generation |
+| `OLLAMA_HOST` | `http://127.0.0.1:11434` | Ollama server base URL |
 | `LLM_CONTEXT_SIZE` | `8192` | Local model context window |
 | `LLM_GPU_LAYERS` | `0` | Layers offloaded to a supported GPU (`-1` for all layers) |
 | `EMBEDDING_MODEL` | `sentence-transformers/all-MiniLM-L6-v2` | Embedding model |
 | `CROSS_ENCODER_MODEL` | `cross-encoder/ms-marco-MiniLM-L-6-v2` | Optional candidate reranker |
 | `DATA_DIR` | `./data` | Local indexes and evaluation files |
 | `CHROMA_COLLECTION` | `chunks` | Persistent Chroma collection name |
-| `EVAL_RAGAS_QUERY_LIMIT` | `50` | Maximum evenly-spaced queries scored by RAGAS |
 | `TOP_K` / `MAX_TOP_K` | `10` / `30` | Default and maximum passages sent to the model |
 | `HYBRID_CANDIDATES` | `50` | Candidates taken from each search method before fusion |
 | `RRF_K` | `60` | Reciprocal Rank Fusion constant |
@@ -207,13 +197,9 @@ Set these in a `.env` file or the environment. All are optional.
 | GET | `/api/documents` | List indexed corpus PDFs |
 | GET | `/api/documents/{id}/file` | View the source PDF |
 | POST | `/api/documents/{id}/reindex` | Re-index one corpus PDF |
-| POST | `/api/eval/run` | Run RAGAS evaluation (background job) |
 | POST | `/api/eval/retrieval/run` | Run retrieval-only evaluation (background job) |
 | GET | `/api/eval/status` | Progress of the running job |
 | GET | `/api/eval/set` | Loaded CSV queries and gold-mapping status |
-| GET | `/api/eval/results` | Latest RAGAS evaluation results |
-| GET | `/api/eval/history` | List RAGAS runs |
-| GET | `/api/eval/history/{run_id}` | Inspect a RAGAS run |
 | GET | `/api/eval/retrieval/history` | List retrieval runs |
 | GET | `/api/eval/retrieval/history/{run_id}` | Inspect a retrieval run |
 
@@ -242,5 +228,5 @@ The response includes the answer, rewritten queries, source pages, chunk ids, fu
 - Query rewriting adds one extra local-model call per question. Turn it off for faster answers.
 - Chat always searches the complete fixed corpus; there is no document-selection workflow.
 - Supporting Facts are mapped approximately to chunks. Normalization, filename stems, token overlap, and fuzzy matching help bridge the CSV's `.md` filenames and the corpus PDFs, but unmatched facts are retained and reported rather than silently discarded.
-- Evaluation history is saved under `data/evaluations/`; retrieval ranking metrics and RAGAS metrics are presented separately.
+- Retrieval evaluation history is saved under `data/evaluations/`.
 - Scanned PDFs without a text layer aren't supported (no OCR).

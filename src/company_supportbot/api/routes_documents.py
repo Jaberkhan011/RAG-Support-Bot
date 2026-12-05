@@ -1,6 +1,8 @@
 """Read-only corpus document routes and per-document reindexing."""
 
-from fastapi import APIRouter, HTTPException
+import logging
+
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
 
 from company_supportbot.documents import (
@@ -9,8 +11,15 @@ from company_supportbot.documents import (
     list_documents,
 )
 from company_supportbot.ingestion.indexing import load_corpus
+from company_supportbot.api.auth import require_admin_access, require_api_access
 
-router = APIRouter(prefix="/api/documents", tags=["documents"])
+logger = logging.getLogger(__name__)
+
+router = APIRouter(
+    prefix="/api/documents",
+    tags=["documents"],
+    dependencies=[Depends(require_api_access)],
+)
 
 
 def _document_or_404(document_id: str) -> dict:
@@ -34,13 +43,17 @@ def view_document(document_id: str):
     return FileResponse(path, media_type="application/pdf", filename=record["name"])
 
 
-@router.post("/{document_id}/reindex")
+@router.post("/{document_id}/reindex", dependencies=[Depends(require_admin_access)])
 def reindex_document(document_id: str):
     _document_or_404(document_id)
     try:
         store = load_corpus(rebuild_ids={document_id})
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    except Exception:
+        logger.exception("Failed to reindex document %s", document_id)
+        raise HTTPException(
+            status_code=500,
+            detail="The document could not be reindexed.",
+        )
     document = get_document(document_id)
     return {
         "success": True,

@@ -9,7 +9,7 @@ _lock = threading.Lock()
 
 _state = {
     "running": False,
-    "kind": None,       # "run" | "retrieval"
+    "kind": None,       # "retrieval"
     "phase": "idle",
     "done": 0,
     "total": 0,

@@ -121,7 +121,7 @@ def build_context(documents: List[str], metadatas: List[dict]) -> str:
             f"[Source {i}]\n"
             f"Document: {metadata.get('source', 'Unknown')}\n"
             f"Page: {metadata.get('page', 'Unknown')}\n"
-            f"Chunk: {metadata.get('chunk_id', 'Unknown')}\n\n"
+            f"Chunk: {metadata.get('chunk_id', metadata.get('matched_child_ids', 'Unknown'))}\n\n"
             f"{document}"
         )
     return "\n\n".join(parts)

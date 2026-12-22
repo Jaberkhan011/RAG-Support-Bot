@@ -22,6 +22,8 @@ def _run_single_retrieval_evaluation(
     top_k: int,
     retrieval_mode: str,
     rewrite: bool,
+    route: bool = False,
+    parent_context: bool = False,
     progress: Optional[Callable[[int, int, str], None]] = None,
 ) -> dict:
     items = eval_set.get("items", [])
@@ -43,6 +45,8 @@ def _run_single_retrieval_evaluation(
             k=top_k,
             mode=retrieval_mode,
             rewrite=rewrite,
+            route=route,
+            parent_context=parent_context,
         )
         metrics = ranking_metrics(
             retrieval["rows"],
@@ -112,6 +116,8 @@ def _run_single_retrieval_evaluation(
             "top_k": top_k,
             "retrieval": retrieval_mode,
             "rewrite": rewrite,
+            "route": route,
+            "parent_context": parent_context,
             "n_items": len(results),
         },
         "metrics": aggregate_ranking_metrics(
@@ -138,18 +144,47 @@ def run_retrieval_evaluation(
     top_k: int,
     retrieval_mode: str,
     rewrite: bool,
+    route: bool = False,
+    parent_context: bool = False,
     progress: Optional[Callable[[int, int, str], None]] = None,
 ) -> dict:
     """Run one mode, or a comparable BM25/dense/hybrid/RRF table."""
+    if retrieval_mode == "corpus-catalog":
+        result = _run_single_retrieval_evaluation(
+            store,
+            eval_set,
+            top_k,
+            "hybrid",
+            rewrite,
+            route=True,
+            parent_context=parent_context,
+            progress=progress,
+        )
+        result["config"]["retrieval"] = "corpus-catalog"
+        return result
     if retrieval_mode != "all":
         return _run_single_retrieval_evaluation(
-            store, eval_set, top_k, retrieval_mode, rewrite, progress
+            store,
+            eval_set,
+            top_k,
+            retrieval_mode,
+            rewrite,
+            route=route,
+            parent_context=parent_context,
+            progress=progress,
         )
 
     modes = ["bm25", "dense", "hybrid", "cross_encoder"]
     runs = {
         mode: _run_single_retrieval_evaluation(
-            store, eval_set, top_k, mode, rewrite, progress=None
+            store,
+            eval_set,
+            top_k,
+            mode,
+            rewrite,
+            route=route,
+            parent_context=parent_context,
+            progress=None,
         )
         for mode in modes
     }
@@ -176,6 +211,23 @@ def run_retrieval_evaluation(
 def save_retrieval_result(result: dict) -> None:
     path = config.RETRIEVAL_EVAL_DIR / f"{result['run_id']}.json"
     path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+    if not result["config"].get("route") and not result["config"].get("parent_context"):
+        baseline = config.RETRIEVAL_BASELINE_DIR / "flat_child_baseline.json"
+        if not baseline.exists():
+            baseline.write_text(
+                json.dumps(
+                    {
+                        "description": "First preserved non-parent flat child retrieval run.",
+                        "run_id": result["run_id"],
+                        "config": result["config"],
+                        "metrics": result["metrics"],
+                        "result_path": str(path),
+                    },
+                    ensure_ascii=False,
+                    indent=2,
+                ),
+                encoding="utf-8",
+            )
     write_results_aggregate(result)
 
 

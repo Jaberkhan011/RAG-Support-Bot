@@ -26,7 +26,8 @@ router = APIRouter(dependencies=[Depends(require_api_access)])
 
 @router.get("/")
 def index():
-    return FileResponse(config.STATIC_DIR / "index.html")
+    frontend_index = config.FRONTEND_DIST_DIR / "index.html"
+    return FileResponse(frontend_index)
 
 
 @router.get("/api/status")
@@ -40,7 +41,6 @@ def status():
         "local_model_available": models.local_model_available(),
         "local_model_loaded": models.llm_device() != "not loaded",
         "embedding_model": config.EMBEDDING_MODEL,
-        "chroma_collection": config.CHROMA_COLLECTION,
         "google_model": config.GOOGLE_MODEL,
         "groq_model": config.GROQ_MODEL,
         "groq_qwen_model": config.GROQ_QWEN_MODEL,
@@ -60,7 +60,7 @@ def status():
         "groq_max_rpm": config.GROQ_REQUESTS_PER_MINUTE,
         "groq_qwen_max_rpm": config.GROQ_QWEN_REQUESTS_PER_MINUTE,
         "device": models.llm_device(),
-        "vector_store": "chroma",
+        "vector_store": "pgvector",
         "retrieval_default": "hybrid",
         "top_k_default": config.TOP_K,
         "top_k_max": config.MAX_TOP_K,
@@ -117,10 +117,15 @@ def chat(request: ChatRequest):
                 k=request.top_k,
                 mode=request.retrieval,
                 rewrite=request.rewrite,
+                route=request.route,
+                parent_context=request.parent_context,
             )
         except RuntimeError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
-        context = build_context(retrieval["documents"], retrieval["metadatas"])
+        context = build_context(
+            retrieval.get("context_documents", retrieval["documents"]),
+            retrieval.get("context_metadatas", retrieval["metadatas"]),
+        )
 
     try:
         answer, generation = generate(
@@ -144,6 +149,7 @@ def chat(request: ChatRequest):
                     "page": metadata.get("page", "Unknown"),
                     "source": metadata.get("source", "Unknown"),
                     "document_name": metadata.get("source", "Unknown"),
+                    "document_id": metadata.get("document_id"),
                     "chunk_id": metadata.get("chunk_id", "Unknown"),
                     "distance": retrieval["distances"][index],
                     "score": retrieval["scores"][index],
@@ -158,6 +164,7 @@ def chat(request: ChatRequest):
         "provider": provider,
         "retrieval": request.retrieval if mode == "rag" else None,
         "queries": retrieval["queries"] if retrieval else None,
+        "routing": retrieval.get("routing") if retrieval else None,
         "sources": sources,
         "timing": {
             "retrieval": retrieval["timing"] if retrieval else None,

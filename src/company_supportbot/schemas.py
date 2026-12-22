@@ -12,10 +12,16 @@ class ChatRequest(BaseModel):
     top_k: int = Field(default=config.TOP_K, ge=1, le=config.MAX_TOP_K)
     retrieval: Literal["hybrid", "dense", "bm25", "cross_encoder"] = "hybrid"
     rewrite: bool = config.REWRITE_ENABLED
+    route: bool = config.ROUTING_ENABLED
+    parent_context: bool = True
     api_key: Optional[str] = Field(default=None, max_length=4096)
 
 
 class RunRetrievalEvalRequest(BaseModel):
     top_k: int = Field(default=config.TOP_K, ge=1, le=config.MAX_TOP_K)
-    retrieval: Literal["hybrid", "dense", "bm25", "cross_encoder", "all"] = "all"
+    retrieval: Literal[
+        "hybrid", "dense", "bm25", "cross_encoder", "corpus-catalog", "all"
+    ] = "all"
     rewrite: bool = config.REWRITE_ENABLED
+    route: bool = False
+    parent_context: bool = False

@@ -43,10 +43,11 @@ def _require_eval_set() -> dict:
 def run_retrieval(request: RunRetrievalEvalRequest):
     store = _require_store()
     eval_set = _require_eval_set()
-    if request.retrieval not in {*VALID_MODES, "all"}:
+    valid_retrievals = {*VALID_MODES, "all", "corpus-catalog"}
+    if request.retrieval not in valid_retrievals:
         raise HTTPException(
             status_code=400,
-            detail=f"retrieval must be one of {sorted((*VALID_MODES, 'all'))}",
+            detail=f"retrieval must be one of {sorted(valid_retrievals)}",
         )
     top_k = max(1, min(request.top_k, config.MAX_TOP_K))
 
@@ -57,6 +58,8 @@ def run_retrieval(request: RunRetrievalEvalRequest):
             top_k=top_k,
             retrieval_mode=request.retrieval,
             rewrite=request.rewrite,
+            route=request.route,
+            parent_context=request.parent_context,
             progress=progress,
         )
         save_retrieval_result(result)

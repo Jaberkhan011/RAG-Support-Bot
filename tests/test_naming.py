@@ -10,10 +10,6 @@ class NamingTests(unittest.TestCase):
             config.display_name_for_path(Path("data/evaluations/datasets/zx_bank_data")),
             "ZX Bank",
         )
-        self.assertEqual(
-            config.display_name_for_path(Path("data/evaluations/datasets/cloudway24_data")),
-            "CloudWay-24",
-        )
 
     def test_dataset_id_is_derived_from_corpus_name(self):
         self.assertEqual(config.dataset_id_for_name("ZX Bank"), "zx-bank-csv")

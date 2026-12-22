@@ -31,9 +31,8 @@ class RemoveRagasTests(unittest.TestCase):
             ROOT / "pyproject.toml",
             ROOT / "src/company_supportbot/api/routes_eval.py",
             ROOT / "src/company_supportbot/schemas.py",
-            ROOT / "src/company_supportbot/web/static/index.html",
-            ROOT / "src/company_supportbot/web/static/app.js",
-            ROOT / "src/company_supportbot/web/static/style.css",
+            ROOT / "frontend/src/customer-app.tsx",
+            ROOT / "frontend/src/customer.css",
         ]
         for path in paths:
             self.assertNotIn("ragas", path.read_text(encoding="utf-8").lower(), path)

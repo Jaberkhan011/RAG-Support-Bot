@@ -1,5 +1,6 @@
 # Environment files — never commit these
 .env
+.env.docker
 .env.local
 .env.*.local
 .env.development
@@ -14,9 +15,14 @@
 .env
 .venv/
 __pycache__/
-vector_dbs/
 data/
 *.egg-info/
 .vscode
-docs
-.DS_store
+docs/*
+!docs/architecture.svg
+.DS_Store
+frontend/node_modules/
+frontend/dist/
+frontend/*.tsbuildinfo
+src/company_supportbot/frontend_dist/
+.pnpm-store/

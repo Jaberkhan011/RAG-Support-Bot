@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 
 import company_supportbot.config as config
 import company_supportbot.models as models
+from company_supportbot.state import state
 from company_supportbot.api.routes_core import router as core_router
 from company_supportbot.api.routes_documents import router as documents_router
 from company_supportbot.api.routes_eval import router as eval_router
@@ -25,7 +26,12 @@ async def lifespan(app: FastAPI):
         raise RuntimeError("API_AUTH_TOKEN is required when ENVIRONMENT=production.")
     models.load_embedding_only()
     load_corpus()
-    yield
+    try:
+        yield
+    finally:
+        close = getattr(state.store, "close", None)
+        if callable(close):
+            close()
 
 
 app = FastAPI(title="Company SupportBot", version="2.0.0", lifespan=lifespan)
@@ -49,7 +55,12 @@ async def internal_exception_handler(request: Request, exc: Exception):
     )
 
 
-app.mount("/static", StaticFiles(directory=str(config.STATIC_DIR)), name="static")
+if config.FRONTEND_DIST_DIR.is_dir():
+    app.mount(
+        "/assets",
+        StaticFiles(directory=str(config.FRONTEND_DIST_DIR / "assets")),
+        name="frontend-assets",
+    )
 app.include_router(core_router)
 app.include_router(documents_router)
 app.include_router(eval_router)

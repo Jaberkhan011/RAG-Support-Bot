@@ -1,4 +1,4 @@
-"""Hybrid retrieval: dense (Chroma) + sparse (BM25) fused with RRF."""
+"""Hybrid retrieval: dense (pgvector) + sparse (BM25) fused with RRF."""
 
 import time
 from typing import Dict, List, Optional, Sequence, Tuple
@@ -42,6 +42,7 @@ def search(
     top_k: int,
     mode: str = "hybrid",
     candidates: int = config.HYBRID_CANDIDATES,
+    source_files: Optional[set[str]] = None,
 ) -> dict:
     """Retrieve for one or more queries (queries[0] is the user's original).
 
@@ -68,6 +69,7 @@ def search(
     orig_dense_rank: Dict[int, int] = {}
     orig_bm25_rank: Dict[int, int] = {}
     orig_dense_scores: Dict[int, float] = {}
+    allowed_rows = store.allowed_rows(source_files) if source_files is not None else None
 
     for qi, query in enumerate(queries):
         weight = (
@@ -76,7 +78,7 @@ def search(
 
         if candidate_mode in ("hybrid", "dense"):
             t = time.perf_counter()
-            hits = store.dense_search(query_vecs[qi], candidates)
+            hits = store.dense_search(query_vecs[qi], candidates, allowed_rows=allowed_rows)
             dense_ms += (time.perf_counter() - t) * 1000
             rankings.append([row for row, _ in hits])
             weights.append(weight)
@@ -86,7 +88,7 @@ def search(
 
         if candidate_mode in ("hybrid", "bm25"):
             t = time.perf_counter()
-            hits = store.bm25.search(query, candidates)
+            hits = store.bm25.search(query, candidates, allowed_rows=allowed_rows)
             bm25_ms += (time.perf_counter() - t) * 1000
             rankings.append([row for row, _ in hits])
             weights.append(weight)

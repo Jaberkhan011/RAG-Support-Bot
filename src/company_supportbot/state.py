@@ -2,12 +2,11 @@
 
 from typing import Optional
 
-from company_supportbot.retrieval.chroma_store import ChromaStore
 import company_supportbot.config as config
 
 
 class AppState:
-    store: Optional[ChromaStore] = None
+    store: Optional[object] = None
     pdf_name: Optional[str] = None
     corpus_documents: list[dict] = []
     corpus_fingerprint: Optional[str] = None
@@ -18,7 +17,7 @@ class AppState:
 state = AppState()
 
 
-def set_corpus(store: ChromaStore, documents: list[dict], fingerprint: str) -> None:
+def set_corpus(store: object, documents: list[dict], fingerprint: str) -> None:
     state.store = store
     state.pdf_name = config.CORPUS_NAME
     state.corpus_documents = documents

@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" role="img" aria-labelledby="title description">
+  <title id="title">Company SupportBot architecture</title>
+  <desc id="description">Current architecture for the React frontend, FastAPI application, PostgreSQL pgvector corpus, hybrid retrieval pipeline, answer providers, and retrieval evaluation.</desc>
+
+  <defs>
+    <style>
+      .title { font: 700 34px Arial, sans-serif; fill: #171717; letter-spacing: -0.8px; }
+      .subtitle { font: 400 16px Arial, sans-serif; fill: #666; }
+      .layer { font: 700 12px Arial, sans-serif; fill: #777; letter-spacing: 2.2px; }
+      .box-title { font: 700 17px Arial, sans-serif; fill: #191919; }
+      .box-title-light { font: 700 17px Arial, sans-serif; fill: #fff; }
+      .body { font: 400 14px Arial, sans-serif; fill: #555; }
+      .body-light { font: 400 13px Arial, sans-serif; fill: #d9d9d9; }
+      .tiny { font: 400 12px Arial, sans-serif; fill: #777; }
+      .mono { font: 600 12px monospace; fill: #555; }
+      .arrow { fill: none; stroke: #777; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+      .arrow-dark { fill: none; stroke: #333; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+      .dash { fill: none; stroke: #aaa; stroke-width: 1.8; stroke-dasharray: 7 7; }
+      .line { stroke: #ddd; stroke-width: 1; }
+    </style>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="5" stdDeviation="8" flood-color="#000" flood-opacity=".08"/>
+    </filter>
+    <marker id="arrowhead" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+      <path d="M0 0 9 4.5 0 9Z" fill="#777"/>
+    </marker>
+    <marker id="arrowhead-dark" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+      <path d="M0 0 9 4.5 0 9Z" fill="#333"/>
+    </marker>
+  </defs>
+
+  <rect width="1600" height="1000" fill="#f7f7f5"/>
+  <text x="72" y="74" class="title">Company SupportBot · System Architecture</text>
+  <text x="72" y="104" class="subtitle">Local-first document Q&amp;A with pgvector, hybrid retrieval, and retrieval evaluation</text>
+
+  <!-- Browser / frontend -->
+  <text x="72" y="158" class="layer">CLIENT</text>
+  <rect x="72" y="178" width="290" height="110" rx="18" fill="#fff" stroke="#dededb" filter="url(#shadow)"/>
+  <circle cx="108" cy="215" r="18" fill="#ededeb"/>
+  <path d="M101 216h14m-14-7h14m-14 14h14" stroke="#333" stroke-width="1.8" stroke-linecap="round"/>
+  <text x="138" y="214" class="box-title">React customer UI</text>
+  <text x="138" y="239" class="body">TypeScript · Vite · Tailwind</text>
+  <text x="138" y="263" class="tiny">Chat · history · settings · citations</text>
+
+  <!-- API application -->
+  <text x="432" y="158" class="layer">APPLICATION</text>
+  <rect x="432" y="178" width="450" height="110" rx="18" fill="#242424" filter="url(#shadow)"/>
+  <text x="464" y="214" class="box-title-light">FastAPI application</text>
+  <text x="464" y="240" class="body-light">Core · documents · evaluation routes</text>
+  <text x="464" y="264" class="mono" style="fill:#c7c7c7">/api/chat · /api/documents · /api/eval</text>
+
+  <!-- Answer providers -->
+  <text x="954" y="158" class="layer">ANSWER PROVIDERS</text>
+  <rect x="954" y="178" width="220" height="110" rx="18" fill="#fff" stroke="#dededb" filter="url(#shadow)"/>
+  <text x="986" y="214" class="box-title">Local generation</text>
+  <text x="986" y="239" class="body">Ollama · configured model</text>
+  <text x="986" y="263" class="tiny">Private local-first path</text>
+
+  <rect x="1198" y="178" width="330" height="110" rx="18" fill="#fff" stroke="#dededb" filter="url(#shadow)"/>
+  <text x="1230" y="214" class="box-title">Hosted generation</text>
+  <text x="1230" y="239" class="body">Google Gemini · Groq · Groq Qwen</text>
+  <text x="1230" y="263" class="tiny">Optional API-key provider</text>
+
+  <path d="M362 233h58" class="arrow" marker-end="url(#arrowhead)"/>
+  <path d="M882 233h58" class="arrow" marker-end="url(#arrowhead)"/>
+  <path d="M882 233h258" class="arrow" marker-end="url(#arrowhead)"/>
+  <path d="M657 288v58h-461v16" class="dash" marker-end="url(#arrowhead)"/>
+
+  <!-- Main request pipeline -->
+  <text x="72" y="342" class="layer">QUESTION ANSWERING</text>
+  <rect x="72" y="362" width="1456" height="244" rx="24" fill="#fff" stroke="#dededb"/>
+
+  <rect x="104" y="416" width="184" height="118" rx="16" fill="#f1f1ef" stroke="#dededb"/>
+  <text x="196" y="451" text-anchor="middle" class="box-title">Question</text>
+  <text x="196" y="478" text-anchor="middle" class="body">Original user query</text>
+  <text x="196" y="503" text-anchor="middle" class="tiny">Rewrite toggle · top-k</text>
+
+  <rect x="338" y="416" width="210" height="118" rx="16" fill="#f1f1ef" stroke="#dededb"/>
+  <text x="443" y="451" text-anchor="middle" class="box-title">Query rewriting</text>
+  <text x="443" y="478" text-anchor="middle" class="body">Original + alternatives</text>
+  <text x="443" y="503" text-anchor="middle" class="tiny">Optional local LLM</text>
+
+  <rect x="598" y="416" width="210" height="118" rx="16" fill="#f1f1ef" stroke="#dededb"/>
+  <text x="703" y="451" text-anchor="middle" class="box-title">Corpus routing</text>
+  <text x="703" y="478" text-anchor="middle" class="body">Catalog-guided files</text>
+  <text x="703" y="503" text-anchor="middle" class="tiny">Global fallback on empty</text>
+
+  <rect x="858" y="398" width="244" height="154" rx="16" fill="#242424"/>
+  <text x="980" y="434" text-anchor="middle" class="box-title-light">Hybrid retrieval</text>
+  <text x="980" y="464" text-anchor="middle" class="body-light">Dense pgvector + BM25</text>
+  <text x="980" y="488" text-anchor="middle" class="body-light">Weighted reciprocal rank fusion</text>
+  <text x="980" y="512" text-anchor="middle" class="body-light">Optional cross-encoder rerank</text>
+
+  <rect x="1152" y="416" width="178" height="118" rx="16" fill="#f1f1ef" stroke="#dededb"/>
+  <text x="1241" y="451" text-anchor="middle" class="box-title">Parent expansion</text>
+  <text x="1241" y="478" text-anchor="middle" class="body">Full-page context</text>
+  <text x="1241" y="503" text-anchor="middle" class="tiny">Bounded character budget</text>
+
+  <rect x="1380" y="416" width="116" height="118" rx="16" fill="#f1f1ef" stroke="#dededb"/>
+  <text x="1438" y="451" text-anchor="middle" class="box-title">Answer</text>
+  <text x="1438" y="478" text-anchor="middle" class="body">Grounded</text>
+  <text x="1438" y="503" text-anchor="middle" class="tiny">+ sources</text>
+
+  <path d="M288 475h34" class="arrow" marker-end="url(#arrowhead)"/>
+  <path d="M548 475h34" class="arrow" marker-end="url(#arrowhead)"/>
+  <path d="M808 475h34" class="arrow" marker-end="url(#arrowhead)"/>
+  <path d="M1102 475h34" class="arrow" marker-end="url(#arrowhead)"/>
+  <path d="M1330 475h34" class="arrow" marker-end="url(#arrowhead)"/>
+
+  <text x="72" y="658" class="layer">INGESTION &amp; DATA</text>
+  <rect x="72" y="678" width="1456" height="134" rx="24" fill="#fff" stroke="#dededb"/>
+
+  <rect x="104" y="711" width="246" height="70" rx="14" fill="#f7f7f5" stroke="#dededb"/>
+  <text x="227" y="741" text-anchor="middle" class="box-title">PDF corpus</text>
+  <text x="227" y="765" text-anchor="middle" class="tiny">Pages · source files · metadata</text>
+
+  <rect x="402" y="711" width="246" height="70" rx="14" fill="#f7f7f5" stroke="#dededb"/>
+  <text x="525" y="741" text-anchor="middle" class="box-title">Ingestion</text>
+  <text x="525" y="765" text-anchor="middle" class="tiny">Extract · recursive chunk · embed</text>
+
+  <rect x="700" y="711" width="246" height="70" rx="14" fill="#242424"/>
+  <text x="823" y="741" text-anchor="middle" class="box-title-light">PostgreSQL + pgvector</text>
+  <text x="823" y="765" text-anchor="middle" class="body-light">Corpus · documents · chunks · parents</text>
+
+  <rect x="998" y="711" width="246" height="70" rx="14" fill="#f7f7f5" stroke="#dededb"/>
+  <text x="1121" y="741" text-anchor="middle" class="box-title">In-memory indexes</text>
+  <text x="1121" y="765" text-anchor="middle" class="tiny">BM25 · catalog · parent records</text>
+
+  <rect x="1296" y="711" width="200" height="70" rx="14" fill="#f7f7f5" stroke="#dededb"/>
+  <text x="1396" y="741" text-anchor="middle" class="box-title">Evaluation data</text>
+  <text x="1396" y="765" text-anchor="middle" class="tiny">CSV · gold mapping · runs</text>
+
+  <path d="M350 746h36" class="arrow" marker-end="url(#arrowhead)"/>
+  <path d="M648 746h36" class="arrow" marker-end="url(#arrowhead)"/>
+  <path d="M946 746h36" class="arrow" marker-end="url(#arrowhead)"/>
+  <path d="M1244 746h36" class="arrow" marker-end="url(#arrowhead)"/>
+
+  <!-- Evaluation -->
+  <text x="72" y="866" class="layer">RETRIEVAL EVALUATION</text>
+  <rect x="72" y="886" width="1456" height="84" rx="18" fill="#242424"/>
+  <text x="112" y="925" class="box-title-light">Evaluation jobs</text>
+  <text x="112" y="949" class="body-light">CSV query set · retrieval modes · routing · parent context</text>
+  <path d="M440 928h54" class="arrow-dark" marker-end="url(#arrowhead-dark)" style="stroke:#bbb"/>
+  <text x="530" y="925" class="box-title-light">Metrics</text>
+  <text x="530" y="949" class="body-light">Recall · Precision · MRR · nDCG · latency</text>
+  <path d="M930 928h54" class="arrow-dark" marker-end="url(#arrowhead-dark)" style="stroke:#bbb"/>
+  <text x="1020" y="925" class="box-title-light">Outputs</text>
+  <text x="1020" y="949" class="body-light">Run history JSON · aggregate CSV · status API</text>
+
+</svg>

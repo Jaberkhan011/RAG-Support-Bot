@@ -95,7 +95,7 @@ class GoldFactMatchingTests(unittest.TestCase):
                 writer.writeheader()
                 writer.writerow(
                     {
-                        "Enterprise Name": "CloudWay 24",
+                        "Enterprise Name": "ZX Bank",
                         "Query Type": "Procedural",
                         "Query": "How does the discount apply?",
                         "Supporting Facts": json.dumps(
@@ -110,7 +110,7 @@ class GoldFactMatchingTests(unittest.TestCase):
                 )
                 writer.writerow(
                     {
-                        "Enterprise Name": "CloudWay 24",
+                        "Enterprise Name": "ZX Bank",
                         "Query Type": "Temporal",
                         "Query": "When does the unrelated benefit expire?",
                         "Supporting Facts": json.dumps(

@@ -32,7 +32,7 @@ class RetrievalEvaluationTests(unittest.TestCase):
 
     def test_includes_unmatched_queries_and_aggregates_by_query_type(self):
         eval_set = {
-            "dataset_id": "cloudway24-csv",
+            "dataset_id": "zx-bank-csv",
             "matched_fact_count": 1,
             "unmatched_fact_count": 1,
             "supporting_fact_count": 2,
@@ -82,6 +82,48 @@ class RetrievalEvaluationTests(unittest.TestCase):
         self.assertEqual(result["by_query_type"]["Procedural"]["n_items"], 1)
         self.assertEqual(result["by_query_type"]["Temporal"]["metrics"]["mrr"], 0.0)
         self.assertEqual(result["gold_mapping"]["unmatched_facts"], 1)
+
+    def test_corpus_catalog_forces_hybrid_routed_retrieval(self):
+        eval_set = {
+            "dataset_id": "catalog-csv",
+            "matched_fact_count": 1,
+            "unmatched_fact_count": 0,
+            "supporting_fact_count": 1,
+            "items": [
+                {
+                    "id": 1,
+                    "question": "Which document applies?",
+                    "query_type": "Lookup",
+                    "rows": [0],
+                    "chunk_ids": [5],
+                }
+            ],
+        }
+        retrieved = {
+            "rows": [0],
+            "metadatas": [{"chunk_id": 5, "source": "Guide.pdf", "page": 1}],
+            "documents": ["A matching passage."],
+            "queries": ["Which document applies?"],
+            "timing": {"retrieval_ms": 4.0},
+        }
+
+        with patch(
+            "company_supportbot.evaluation.retrieval_eval.retrieve_documents",
+            return_value=retrieved,
+        ) as retrieve:
+            result = run_retrieval_evaluation(
+                object(),
+                eval_set,
+                top_k=1,
+                retrieval_mode="corpus-catalog",
+                rewrite=False,
+                route=False,
+            )
+
+        assert retrieve.call_args.kwargs["mode"] == "hybrid"
+        assert retrieve.call_args.kwargs["route"] is True
+        assert result["config"]["retrieval"] == "corpus-catalog"
+        assert result["config"]["route"] is True
 
 
 if __name__ == "__main__":

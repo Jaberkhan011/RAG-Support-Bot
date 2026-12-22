@@ -18,19 +18,32 @@ dependencies = [
     "accelerate",
     "sentence-transformers",
     "langchain-core",
-    "langchain-huggingface",
-    "langchain-experimental",
-    "langchain-chroma",
+    "langchain-text-splitters",
     "bm25s",
     "langchain-community>=0.4,<0.4.2",
     "langchain-google-genai>=3.2.0",
     "langchain-groq>=1.1.3",
+    "sqlalchemy>=2.0,<3",
+    "alembic>=1.14,<2",
+    "psycopg[binary]>=3.2,<4",
+    "pgvector>=0.3,<1",
 ]
 
 [project.optional-dependencies]
 dev = ["pytest", "pytest-cov", "ruff"]
 google = ["langchain-google-genai"]
 groq = ["langchain-groq"]
+
+# Containers use CPU-only PyTorch wheels so the API image does not pull the
+# CUDA runtime and multi-gigabyte NVIDIA libraries. macOS continues to resolve
+# PyTorch from the default index and can use its MPS backend.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu", marker = "sys_platform == 'linux'" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -41,4 +54,4 @@ where = ["src"]
 include = ["company_supportbot*"]
 
 [tool.setuptools.package-data]
-company_supportbot = ["web/static/*"]
+company_supportbot = ["frontend_dist/*", "frontend_dist/**/*"]

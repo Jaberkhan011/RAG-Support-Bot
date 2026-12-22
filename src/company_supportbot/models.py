@@ -12,15 +12,27 @@ import company_supportbot.config as config
 # inside the loaders so that importing this module stays cheap.
 
 _embedder = None
-_lc_embedder = None
 _load_lock = Lock()
 
 # Serialises all local-LLM generation (chat and query rewriting).
 model_lock = Lock()
 
 
+def _embedding_device() -> str:
+    """Resolve the embedding runtime on macOS, CUDA hosts, or CPU containers."""
+    if config.EMBEDDING_DEVICE != "auto":
+        return config.EMBEDDING_DEVICE
+    import torch
+
+    if torch.cuda.is_available():
+        return "cuda"
+    if getattr(torch.backends, "mps", None) and torch.backends.mps.is_available():
+        return "mps"
+    return "cpu"
+
+
 def get_embedder():
-    """Raw SentenceTransformer (CPU)."""
+    """Raw SentenceTransformer on the configured device."""
     global _embedder
     with _load_lock:
         if _embedder is None:
@@ -28,25 +40,11 @@ def get_embedder():
 
             print("Loading SentenceTransformer...")
             start = time.perf_counter()
-            _embedder = SentenceTransformer(config.EMBEDDING_MODEL, device="cpu")
+            _embedder = SentenceTransformer(
+                config.EMBEDDING_MODEL, device=_embedding_device()
+            )
             print(f"SentenceTransformer loaded: {time.perf_counter() - start:.2f}s")
     return _embedder
-
-
-def get_langchain_embedder():
-    """LangChain wrapper needed by the semantic chunker."""
-    global _lc_embedder
-    with _load_lock:
-        if _lc_embedder is None:
-            from langchain_huggingface import HuggingFaceEmbeddings
-
-            print("Loading LangChain embedding wrapper...")
-            _lc_embedder = HuggingFaceEmbeddings(
-                model_name=config.EMBEDDING_MODEL,
-                model_kwargs={"device": "cpu"},
-                encode_kwargs={"normalize_embeddings": True},
-            )
-    return _lc_embedder
 
 
 def get_llm():
@@ -72,6 +70,5 @@ def local_model_available() -> bool:
 
 
 def load_embedding_only():
-    """Startup helper: load embedders only; Ollama loads models on demand."""
+    """Startup helper: load the embedding model; Ollama loads on demand."""
     get_embedder()
-    get_langchain_embedder()

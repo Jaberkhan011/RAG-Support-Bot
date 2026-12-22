@@ -17,7 +17,9 @@ class BM25Index:
         self.retriever.index(tokens, show_progress=False)
         self.last_error: str | None = None
 
-    def search(self, query: str, k: int) -> List[Tuple[int, float]]:
+    def search(
+        self, query: str, k: int, allowed_rows: set[int] | None = None
+    ) -> List[Tuple[int, float]]:
         """Top-k (row, bm25_score), best first. Zero-score rows are dropped."""
         k = min(k, self.n)
         if k <= 0 or not query.strip():
@@ -27,12 +29,16 @@ class BM25Index:
                 query, stopwords="en", show_progress=False
             )
             ids, scores = self.retriever.retrieve(
-                query_tokens, k=k, show_progress=False
+                query_tokens,
+                k=self.n if allowed_rows is not None else k,
+                show_progress=False,
             )
         except (ValueError, RuntimeError, KeyError, IndexError) as exc:
             self.last_error = str(exc)
             logger.warning("BM25 query failed; returning no keyword matches: %s", exc)
             return []
         return [
-            (int(i), float(s)) for i, s in zip(ids[0], scores[0]) if float(s) > 0
-        ]
+            (int(i), float(s))
+            for i, s in zip(ids[0], scores[0])
+            if float(s) > 0 and (allowed_rows is None or int(i) in allowed_rows)
+        ][:k]

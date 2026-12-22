@@ -20,3 +20,8 @@ def test_chat_request_enforces_top_k_and_provider():
 def test_retrieval_eval_rejects_invalid_top_k():
     with pytest.raises(ValidationError):
         RunRetrievalEvalRequest(top_k=0)
+
+
+def test_retrieval_eval_accepts_corpus_catalog_strategy():
+    request = RunRetrievalEvalRequest(retrieval="corpus-catalog")
+    assert request.retrieval == "corpus-catalog"

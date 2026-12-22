@@ -1,0 +1,85 @@
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap");
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --color-paper: #f7f7f5;
+  --color-ink: #202020;
+  --color-secondary: #6b6b68;
+  --color-forest: #4b4b49;
+  --color-mint: #eeeeec;
+  --color-line: #dededb;
+  --color-rail: #f1f1ef;
+  --color-rail-text: #242424;
+  --color-rail-muted: #6c6c69;
+  --color-rail-line: #dededb;
+  --color-rail-hover: #e5e5e2;
+  --color-rail-current: #dededb;
+  --color-rail-panel: #f7f7f5;
+  --color-rail-accent: #242424;
+  --color-rail-accent-hover: #353535;
+  --color-hero: #f4f4f2;
+  --color-hero-line: #e0e0dd;
+  --color-hero-ink: #202020;
+  --color-note: #f7f7f5;
+  --color-control: #bebebb;
+  --color-control-hover: #8f8f8b;
+  --color-action-hover: #353535;
+  --color-alert: #9a3b33;
+  --color-primary: #242424;
+  --color-primary-ink: #fff;
+  --color-rail-accent-ink: #fff;
+}
+
+@layer base {
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --color-paper: #141414;
+    --color-ink: #eeeeec;
+    --color-secondary: #aaaaa6;
+    --color-forest: #ddddda;
+    --color-mint: #242424;
+    --color-line: #353535;
+    --color-rail: #191919;
+    --color-rail-text: #e8e8e5;
+    --color-rail-muted: #aaaaa6;
+    --color-rail-line: #333333;
+    --color-rail-hover: #292929;
+    --color-rail-current: #333333;
+    --color-rail-panel: #202020;
+    --color-rail-accent: #e5e5e2;
+    --color-rail-accent-hover: #f4f4f2;
+    --color-hero: #1b1b1b;
+    --color-hero-line: #333333;
+    --color-hero-ink: #eeeeec;
+    --color-note: #1d1d1d;
+    --color-control: #555555;
+    --color-control-hover: #777777;
+    --color-action-hover: #f3f3f1;
+    --color-alert: #f1a29a;
+    --color-primary: #e7e7e4;
+    --color-primary-ink: #1a1a1a;
+    --color-rail-accent-ink: #1a1a1a;
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  :where(a, button, input, select, textarea, summary, [role="button"], [role="tab"]):focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
